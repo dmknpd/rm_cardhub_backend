@@ -6,7 +6,7 @@ import {
   JoinColumn,
   CreateDateColumn,
 } from 'typeorm';
-import { Transaction } from 'typeorm';
+import { Transaction } from './transaction.entity';
 
 @Entity('payment_methods')
 export class PaymentMethod {
