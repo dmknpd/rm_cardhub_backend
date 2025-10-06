@@ -1,0 +1,31 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  OneToOne,
+  JoinColumn,
+  CreateDateColumn,
+} from 'typeorm';
+import { Transaction } from 'typeorm';
+
+@Entity('payment_methods')
+export class PaymentMethod {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  method: string;
+
+  @Column({ type: 'varchar', length: 100 })
+  reference: string;
+
+  @CreateDateColumn()
+  created_at: Date;
+
+  // --- Relations ---
+
+  //Transaction
+  @OneToOne(() => Transaction)
+  @JoinColumn({ name: 'transaction_id' })
+  transaction: Transaction;
+}

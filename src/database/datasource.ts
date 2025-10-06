@@ -13,7 +13,7 @@ export const dataSourceOptions: DataSourceOptions = {
   database: configService.getOrThrow<string>('POSTGRES_DB'),
   username: configService.getOrThrow<string>('POSTGRES_USER'),
   password: configService.getOrThrow<string>('POSTGRES_PASSWORD'),
-  entities: ['dist/database/entities/*.entity.js'],
+  entities: ['dist/database/entities/**/*.entity.js'],
   migrations: ['dist/database/migrations/*.js'],
   synchronize: false,
   logging: true,

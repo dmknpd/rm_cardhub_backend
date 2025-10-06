@@ -1,0 +1,60 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  OneToMany,
+  OneToOne,
+} from 'typeorm';
+import { UserCard } from '../users/user_card.entity';
+import { User } from '../users/user.entity';
+import { Bid } from './bid.entity';
+
+@Entity('auctions')
+export class Auction {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column({ type: 'integer' })
+  start_price: number;
+
+  @Column({ type: 'integer' })
+  min_bid_step: number;
+
+  @Column({ type: 'integer', nullable: true })
+  max_bid: number;
+
+  @Column({ type: 'integer', default: 3600 })
+  duration_seconds: number;
+
+  @Column({ type: 'integer', default: 60 })
+  extension_seconds: number;
+
+  @Column({ type: 'boolean', default: true })
+  active: boolean;
+
+  @CreateDateColumn()
+  created_at: Date;
+
+  @UpdateDateColumn()
+  updated_at: Date;
+
+  // --- Relations ---
+
+  //User
+  @ManyToOne(() => User, (user) => user.auctions)
+  @JoinColumn({ name: 'created_by' })
+  createdBy: User;
+
+  //Card
+  @OneToOne(() => UserCard, (userCard) => userCard.auction)
+  @JoinColumn({ name: 'card_id' })
+  userCard: UserCard;
+
+  //Bid
+  @OneToMany(() => Bid, (bid) => bid.auction)
+  bids: Bid[];
+}
