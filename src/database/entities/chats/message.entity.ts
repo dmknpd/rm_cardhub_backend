@@ -1,0 +1,30 @@
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
+  CreateDateColumn,
+} from 'typeorm';
+import { Chat } from './chat.entity';
+import { User } from '../users/user.entity';
+
+@Entity('messages')
+export class Message {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @CreateDateColumn()
+  created_at: Date;
+
+  // --- Relations ---
+
+  //User
+  @ManyToOne(() => User, (user) => user.messages)
+  @JoinColumn({ name: 'sender_id' })
+  sender: User;
+
+  //Chat
+  @ManyToOne(() => Chat, (chat) => chat.messages)
+  @JoinColumn({ name: 'chat_id' })
+  chat: Chat;
+}
