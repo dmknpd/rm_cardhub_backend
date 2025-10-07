@@ -1,72 +1,44 @@
-import { Seeder } from 'typeorm-extension';
-import { DataSource } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Card, CardRarity, CardSource } from '../entities/cards/card.entity';
 import { Location } from '../entities/cards/location.entity';
 import { Episode } from '../entities/cards/episode.entity';
-import axios from 'axios';
-import { RMApiResponse, RMCharacter } from './types/rmApiResponse';
+import { AbstractApiSeeder } from './abstract-api.seeder';
+import { RMCharacter } from './types/rmApiResponse';
 
-export default class CardSeeder implements Seeder {
-  public async run(dataSource: DataSource) {
-    const repository = dataSource.getRepository(Card);
-    const API_URL = 'https://rickandmortyapi.com/api/character';
+export default class CardSeeder extends AbstractApiSeeder<RMCharacter, Card> {
+  protected repository: Repository<Card> = this.dataSource.getRepository(Card);
+  protected apiEndpoint = '/character';
 
-    try {
-      await repository.query('TRUNCATE "cards" RESTART IDENTITY CASCADE;');
+  private locations: Location[];
+  private episodes: Episode[];
 
-      const locations = await dataSource.getRepository(Location).find();
-      const episodes = await dataSource.getRepository(Episode).find();
+  public async run(): Promise<void> {
+    this.locations = await this.dataSource.getRepository(Location).find();
+    this.episodes = await this.dataSource.getRepository(Episode).find();
 
-      const firstPage = await axios.get<RMApiResponse<RMCharacter>>(API_URL);
-      const totalPages = firstPage.data.info.pages;
+    await super.run();
+  }
 
-      const pageNumbers = Array.from(
-        { length: totalPages - 1 },
-        (_, i) => i + 2,
-      );
-      const requests = pageNumbers.map((page) =>
-        axios.get<RMApiResponse<RMCharacter>>(`${API_URL}?page=${page}`),
-      );
+  protected transformToEntity(character: RMCharacter): Card {
+    const location = this.locations.find(
+      (loc) => loc.url === character.location.url,
+    );
 
-      const responses = await Promise.all(requests);
+    const characterEpisodes = this.episodes.filter((ep) =>
+      character.episode.includes(ep.url),
+    );
 
-      const allApiResults: RMCharacter[] = [
-        ...firstPage.data.results,
-        ...responses.flatMap((response) => response.data.results),
-      ];
+    const card = new Card();
+    card.name = character.name;
+    card.image = character.image;
+    card.character_type = character.species;
+    card.rarity = this.getRandomRarity();
+    card.active = true;
+    card.source = CardSource.API;
+    card.location = location!;
+    card.episodes = characterEpisodes;
 
-      const charactersToInsert = allApiResults.map((character) => {
-        const location = locations.find(
-          (loc) => loc.url === character.location.url,
-        );
-
-        const characterEpisodes = episodes.filter((ep) =>
-          character.episode.includes(ep.url),
-        );
-
-        return {
-          name: character.name,
-          image: character.image,
-          character_type: character.species,
-          rarity: this.getRandomRarity(),
-          active: true,
-          source: CardSource.API,
-          location: location,
-          episodes: characterEpisodes,
-        };
-      });
-
-      await repository.insert(charactersToInsert);
-    } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.error(
-          'Error fetching data from Rick and Morty API:',
-          error.message,
-        );
-      } else {
-        console.error('An error occurred during the seeding process:', error);
-      }
-    }
+    return card;
   }
 
   private getRandomRarity(): CardRarity {
