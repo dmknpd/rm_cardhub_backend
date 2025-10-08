@@ -1,0 +1,59 @@
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+
+import { UserService } from './user.service';
+import { TokenService } from './token.service';
+import { JwtTokenPair } from '../types/jwt';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private userService: UserService,
+    private tokenService: TokenService,
+  ) {}
+
+  public async register(
+    login: string,
+    email: string,
+    password: string,
+  ): Promise<JwtTokenPair> {
+    const user = await this.userService.create(login, email, password);
+
+    const tokens = await this.tokenService.generateTokenPair(user);
+
+    return tokens;
+  }
+
+  public async login(
+    loginOrEmail: string,
+    password: string,
+  ): Promise<JwtTokenPair> {
+    const user = await this.userService.findByLoginOrEmail(loginOrEmail);
+
+    const isUserValid =
+      user && (await this.userService.comparePassword(password, user.password));
+
+    if (!isUserValid) {
+      throw new UnauthorizedException(
+        'User does not exist or invalid credentials',
+      );
+    }
+
+    const tokens = await this.tokenService.generateTokenPair(user);
+
+    return tokens;
+  }
+
+  public async refresh(oldRefreshToken: string): Promise<JwtTokenPair> {
+    const tokens = await this.tokenService.rotateRefreshToken(oldRefreshToken);
+
+    return tokens;
+  }
+
+  public async logout(refreshToken: string): Promise<void> {
+    await this.tokenService.revokeRefreshToken(refreshToken);
+  }
+
+  public async logoutAll(refreshToken: string): Promise<void> {
+    await this.tokenService.revokeAllRefreshTokens(refreshToken);
+  }
+}
