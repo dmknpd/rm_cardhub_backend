@@ -6,4 +6,10 @@ export interface JwtPayload {
 export interface JwtTokenPair {
   accessToken: string;
   refreshToken: string;
+  refreshExpiresIn: number;
+}
+
+export interface RefreshTokenData {
+  token: string;
+  expiresIn: number;
 }

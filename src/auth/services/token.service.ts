@@ -7,7 +7,7 @@ import bcrypt from 'bcrypt';
 
 import { UserRefreshToken } from 'src/database/entities/users/user_refresh_token.entity';
 import { User } from 'src/database/entities/users/user.entity';
-import { JwtPayload, JwtTokenPair } from '../types/jwt';
+import { JwtPayload, JwtTokenPair, RefreshTokenData } from '../types/jwt';
 
 @Injectable()
 export class TokenService {
@@ -25,9 +25,14 @@ export class TokenService {
     ip?: string,
   ): Promise<JwtTokenPair> {
     const accessToken = await this.generateAccessToken(user);
-    const refreshToken = await this.generateRefreshToken(user, device, ip);
+    const { token: refreshToken, expiresIn: refreshExpiresIn } =
+      await this.generateRefreshToken(user, device, ip);
 
-    return { accessToken, refreshToken };
+    return {
+      accessToken,
+      refreshToken,
+      refreshExpiresIn,
+    };
   }
 
   private async generateAccessToken(user: User): Promise<string> {
@@ -47,7 +52,7 @@ export class TokenService {
     user: User,
     device?: string,
     ip?: string,
-  ): Promise<string> {
+  ): Promise<RefreshTokenData> {
     const secret = this.config.get<string>('JWT_REFRESH_SECRET');
     const expiresIn = this.config.getOrThrow<string>('JWT_REFRESH_EXPIRATION');
     const payload = this.getTokenPayload(user);
@@ -73,7 +78,10 @@ export class TokenService {
 
     await this.refreshTokenRepository.save(refreshEntity);
 
-    return refreshToken;
+    return {
+      token: refreshToken,
+      expiresIn: expiresInMs,
+    };
   }
 
   // --- Rotate ---
@@ -153,7 +161,7 @@ export class TokenService {
 
   // --- Utils ---
   private async hashToken(token: string): Promise<string> {
-    const salt = this.config.getOrThrow<string>('BCRYPT_SALT');
+    const salt = this.config.getOrThrow<number>('BCRYPT_SALT');
     return bcrypt.hash(token, salt);
   }
 
