@@ -161,7 +161,7 @@ export class TokenService {
 
   // --- Utils ---
   private async hashToken(token: string): Promise<string> {
-    const salt = this.config.getOrThrow<number>('BCRYPT_SALT');
+    const salt = Number(this.config.getOrThrow<number>('BCRYPT_SALT'));
     return bcrypt.hash(token, salt);
   }
 

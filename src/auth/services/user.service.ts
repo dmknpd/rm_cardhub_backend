@@ -72,7 +72,7 @@ export class UserService {
   }
 
   private async hashPassword(password: string): Promise<string> {
-    const salt = this.config.getOrThrow<string>('BCRYPT_SALT');
+    const salt = Number(this.config.getOrThrow<number>('BCRYPT_SALT'));
     return bcrypt.hash(password, salt);
   }
 }
