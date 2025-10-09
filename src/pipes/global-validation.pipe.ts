@@ -1,4 +1,3 @@
-// ваш global-validation.pipe.ts
 import {
   ValidationPipe,
   BadRequestException,
@@ -9,7 +8,6 @@ import { ValidationErrors } from 'src/types/validation-errors';
 //TODO: move to a common module
 export const GlobalValidationPipe = new ValidationPipe({
   whitelist: true,
-  forbidNonWhitelisted: true,
   transform: true,
   exceptionFactory: (errors: ValidationError[]) => {
     // Format errors => { field: [messages] }

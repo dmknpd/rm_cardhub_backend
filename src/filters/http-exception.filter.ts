@@ -12,14 +12,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: HttpException, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const status = exception.getStatus();
 
-    const errorResponse = exception.getResponse();
+    const errorResponse = exception.getResponse() as {
+      message?: string;
+      errors?: string[];
+    };
     console.log(errorResponse);
-
-    response.status(status).json({
-      success: false,
-      data: errorResponse,
+    response.json({
+      message: errorResponse.message,
+      errors: errorResponse.errors,
     });
   }
 }
