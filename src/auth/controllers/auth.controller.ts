@@ -46,7 +46,7 @@ export class AuthController {
       maxAge: refreshExpiresIn,
     });
 
-    return { accessToken };
+    return { message: 'User registered successfully', accessToken };
   }
 
   @Post('login')
@@ -69,7 +69,7 @@ export class AuthController {
       maxAge: refreshExpiresIn,
     });
 
-    return { accessToken };
+    return { message: 'User logged in successfully', accessToken };
   }
 
   @Post('refresh')
@@ -93,7 +93,7 @@ export class AuthController {
       maxAge: refreshExpiresIn,
     });
 
-    return { accessToken };
+    return { message: 'Token refreshed successfully', accessToken };
   }
 
   @Post('logout')
@@ -108,6 +108,7 @@ export class AuthController {
     await this.authService.logout(refreshToken);
 
     res.clearCookie('refreshToken');
+    return { message: 'User logged out successfully' };
   }
 
   // --- Utils ---
