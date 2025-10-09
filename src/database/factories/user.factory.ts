@@ -1,12 +1,18 @@
+import { config } from 'dotenv';
 import { setSeederFactory } from 'typeorm-extension';
 import { User, UserRole } from '../entities/users/user.entity';
 import bcrypt from 'bcrypt';
+
+config();
 
 export default setSeederFactory(User, async (faker) => {
   const user = new User();
 
   const password = faker.internet.password();
-  const hashedPassword = await bcrypt.hash(password, 10);
+  const hashedPassword = await bcrypt.hash(
+    password,
+    process.env.BCRYPT_SALT ?? 10,
+  );
 
   user.login = faker.internet.userName();
   user.email = faker.internet.email();

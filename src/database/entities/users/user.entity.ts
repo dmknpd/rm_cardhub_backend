@@ -15,6 +15,7 @@ import { Bid } from '../auctions/bid.entity';
 import { Transaction } from '../transactions/transaction.entity';
 import { UserCard } from './user_card.entity';
 import { Chat } from '../chats/chat.entity';
+import { UserRefreshToken } from './user_refresh_token.entity';
 
 export enum UserRole {
   USER = 'user',
@@ -90,4 +91,8 @@ export class User {
   //Message
   @OneToMany(() => Message, (message) => message.sender)
   messages: Message[];
+
+  //Refresh token
+  @OneToMany(() => UserRefreshToken, (refresh) => refresh.user)
+  refreshTokens: UserRefreshToken[];
 }
