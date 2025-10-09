@@ -17,7 +17,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       message?: string;
       errors?: string[];
     };
-    console.log(errorResponse);
+
     response.json({
       message: errorResponse.message,
       errors: errorResponse.errors,
