@@ -68,7 +68,7 @@ export class TokenService {
 
     const hashedToken = await this.hashToken(refreshToken);
 
-    //Expires Date parse 7d => 604_800_000 in ms
+    // Expires Date parse 7d => 604_800_000 in ms
     const expiresInMs = this.parseDuration(expiresIn);
     const expiresAt = new Date(Date.now() + expiresInMs);
 
@@ -126,7 +126,7 @@ export class TokenService {
     });
   }
 
-  //Throw UnauthorizedException if token is invalid or expired
+  // Throw UnauthorizedException if token is invalid or expired
   private async getValidTokenEntity(token: string): Promise<UserRefreshToken> {
     const tokenEntity = await this.validateRefreshTokenEntity(token);
     if (!tokenEntity) {

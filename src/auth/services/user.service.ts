@@ -28,7 +28,7 @@ export class UserService {
     });
 
     if (existingUser) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException('User already exists');
     }
 
     const hashedPassword = await this.hashPassword(password);
