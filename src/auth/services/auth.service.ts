@@ -15,15 +15,22 @@ export class AuthService {
     login: string,
     email: string,
     password: string,
+    device?: string,
+    ip?: string,
   ): Promise<JwtTokenPair> {
     const user = await this.userService.create(login, email, password);
 
-    const tokens = await this.tokenService.generateTokenPair(user);
+    const tokens = await this.tokenService.generateTokenPair(user, device, ip);
 
     return tokens;
   }
 
-  public async login(email: string, password: string): Promise<JwtTokenPair> {
+  public async login(
+    email: string,
+    password: string,
+    device?: string,
+    ip?: string,
+  ): Promise<JwtTokenPair> {
     const user = await this.userService.findByEmail(email);
 
     const isUserValid =
@@ -35,13 +42,21 @@ export class AuthService {
       );
     }
 
-    const tokens = await this.tokenService.generateTokenPair(user);
+    const tokens = await this.tokenService.generateTokenPair(user, device, ip);
 
     return tokens;
   }
 
-  public async refresh(oldRefreshToken: string): Promise<JwtTokenPair> {
-    const tokens = await this.tokenService.rotateRefreshToken(oldRefreshToken);
+  public async refresh(
+    oldRefreshToken: string,
+    device?: string,
+    ip?: string,
+  ): Promise<JwtTokenPair> {
+    const tokens = await this.tokenService.rotateRefreshToken(
+      oldRefreshToken,
+      device,
+      ip,
+    );
 
     return tokens;
   }

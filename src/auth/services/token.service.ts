@@ -72,6 +72,14 @@ export class TokenService {
     const expiresInMs = this.parseDuration(expiresIn);
     const expiresAt = new Date(Date.now() + expiresInMs);
 
+    // Ensure only one refresh token per device
+    if (device) {
+      await this.refreshTokenRepository.delete({
+        user: { id: user.id },
+        device,
+      });
+    }
+
     const refreshEntity = this.refreshTokenRepository.create({
       token: hashedToken,
       expires_at: expiresAt,
@@ -91,12 +99,14 @@ export class TokenService {
   // --- Rotate ---
   public async rotateRefreshToken(
     oldRefreshToken: string,
+    device?: string,
+    ip?: string,
   ): Promise<JwtTokenPair> {
     const tokenEntity = await this.getValidTokenEntity(oldRefreshToken);
 
     await this.refreshTokenRepository.delete(tokenEntity.id);
 
-    const tokens = await this.generateTokenPair(tokenEntity.user);
+    const tokens = await this.generateTokenPair(tokenEntity.user, device, ip);
 
     return tokens;
   }
@@ -149,10 +159,11 @@ export class TokenService {
       const isMatch = await this.compareToken(refreshToken, tokenEntity.token);
 
       if (isMatch) {
-        if (
+        const isExpired =
           tokenEntity.expires_at &&
-          tokenEntity.expires_at.getTime() < Date.now()
-        ) {
+          tokenEntity.expires_at.getTime() < Date.now();
+
+        if (isExpired) {
           await this.refreshTokenRepository.delete(tokenEntity.id);
           return null;
         }
