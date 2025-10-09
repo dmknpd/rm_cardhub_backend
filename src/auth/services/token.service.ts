@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -176,7 +180,9 @@ export class TokenService {
   private parseDuration(duration: string): number {
     const match = duration.match(/^(\d+)([smhd])$/);
     if (!match) {
-      throw new Error('Invalid duration format');
+      throw new InternalServerErrorException(
+        `Invalid duration format in config: "${duration}". Expected format like "15m", "7d".`,
+      );
     }
 
     const value = Number(match[1]);
@@ -192,7 +198,9 @@ export class TokenService {
       case 'd':
         return value * 24 * 60 * 60 * 1000;
       default:
-        throw new Error('Invalid time unit');
+        throw new InternalServerErrorException(
+          `Invalid time unit "${unit}" in duration: "${duration}". Use one of [s, m, h, d].`,
+        );
     }
   }
 }
