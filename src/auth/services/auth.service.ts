@@ -23,11 +23,8 @@ export class AuthService {
     return tokens;
   }
 
-  public async login(
-    loginOrEmail: string,
-    password: string,
-  ): Promise<JwtTokenPair> {
-    const user = await this.userService.findByLoginOrEmail(loginOrEmail);
+  public async login(email: string, password: string): Promise<JwtTokenPair> {
+    const user = await this.userService.findByEmail(email);
 
     const isUserValid =
       user && (await this.userService.comparePassword(password, user.password));

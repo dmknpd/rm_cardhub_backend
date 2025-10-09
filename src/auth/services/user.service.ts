@@ -24,14 +24,11 @@ export class UserService {
     password: string,
   ): Promise<User> {
     const existingUser = await this.userRepository.findOne({
-      where: [{ login }, { email }],
+      where: { email },
     });
 
     if (existingUser) {
-      if (existingUser.email === email) {
-        throw new ConflictException('Email already exists');
-      }
-      throw new ConflictException('Login already exists');
+      throw new ConflictException('Email already exists');
     }
 
     const hashedPassword = await this.hashPassword(password);
@@ -45,9 +42,9 @@ export class UserService {
     return this.userRepository.save(user);
   }
 
-  public async findByLoginOrEmail(loginOrEmail: string): Promise<User | null> {
+  public async findByEmail(email: string): Promise<User | null> {
     const user = await this.userRepository.findOne({
-      where: [{ login: loginOrEmail }, { email: loginOrEmail }],
+      where: { email },
     });
 
     return user;
