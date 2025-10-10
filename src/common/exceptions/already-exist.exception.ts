@@ -1,7 +1,8 @@
 import { HttpStatus } from '@nestjs/common';
-import { BaseAppException } from './base-app.exception';
 
-export class AlreadyExistsException extends BaseAppException {
+import { AbstractException } from './abstract.exception';
+
+export class AlreadyExistsException extends AbstractException {
   constructor(resource: string, field?: string) {
     const message = `${resource} already exists`;
 

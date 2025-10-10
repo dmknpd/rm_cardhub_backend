@@ -1,8 +1,9 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
+
 import { ValidationErrors } from '../types/validation-errors';
 import { ExceptionResponse } from '../types/exception-response';
 
-export class BaseAppException extends HttpException {
+export abstract class AbstractException extends HttpException {
   constructor(
     message: string,
     statusCode: HttpStatus,

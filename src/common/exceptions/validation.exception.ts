@@ -1,8 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
-import { BaseAppException } from './base-app.exception';
+
+import { AbstractException } from './abstract.exception';
 import { ValidationErrors } from '../types/validation-errors';
 
-export class ValidationException extends BaseAppException {
+export class ValidationException extends AbstractException {
   constructor(errors: ValidationErrors) {
     const message = 'Validation failed';
 
