@@ -1,18 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
 
 import { User } from 'src/database/entities/users/user.entity';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
+import { UserRepository } from '../repository/user.repository';
 
 @Injectable()
 export class UserService {
   constructor(
     private config: ConfigService,
-    @InjectRepository(User)
-    private userRepository: Repository<User>,
+    private userRepository: UserRepository,
   ) {}
 
   public async create(
@@ -20,9 +18,7 @@ export class UserService {
     email: string,
     password: string,
   ): Promise<User> {
-    const existingUser = await this.userRepository.findOne({
-      where: { email },
-    });
+    const existingUser = await this.userRepository.findOneByEmail(email);
 
     if (existingUser) {
       throw new AlreadyExistsException('User', 'email');
@@ -30,25 +26,23 @@ export class UserService {
 
     const hashedPassword = await this.hashPassword(password);
 
-    const user = this.userRepository.create({
+    const user = await this.userRepository.create({
       login,
       email,
       password: hashedPassword,
     });
 
-    return this.userRepository.save(user);
+    return user;
   }
 
-  public async findByEmail(email: string): Promise<User | null> {
-    const user = await this.userRepository.findOne({
-      where: { email },
-    });
+  public async getByEmail(email: string): Promise<User | null> {
+    const user = await this.userRepository.findOneByEmail(email);
 
     return user;
   }
 
   public async getById(id: number): Promise<User> {
-    const user = await this.userRepository.findOne({ where: { id } });
+    const user = await this.userRepository.findOneById(id);
 
     if (!user) {
       throw new NotFoundException('User not found');
