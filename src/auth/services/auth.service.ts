@@ -31,7 +31,7 @@ export class AuthService {
     device?: string,
     ip?: string,
   ): Promise<JwtTokenPair> {
-    const user = await this.userService.findByEmail(email);
+    const user = await this.userService.getByEmail(email);
 
     const isUserValid =
       user && (await this.userService.comparePassword(password, user.password));
