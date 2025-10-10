@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_PIPE, APP_FILTER } from '@nestjs/core';
 import { GlobalValidationPipe } from './pipes/global-validation.pipe';
-import { AllExceptionFilter } from './filters/http-exception.filter';
+import { AllExceptionFilter } from './filters/all-exception.filter';
 
 @Global()
 @Module({
