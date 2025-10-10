@@ -3,9 +3,8 @@ import {
   BadRequestException,
   ValidationError,
 } from '@nestjs/common';
-import { ValidationErrors } from 'src/types/validation-errors';
+import { ValidationErrors } from 'src/common/types/validation-errors';
 
-//TODO: move to a common module
 export const GlobalValidationPipe = new ValidationPipe({
   whitelist: true,
   transform: true,

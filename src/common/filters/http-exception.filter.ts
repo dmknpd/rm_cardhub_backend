@@ -5,22 +5,22 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { ResponseFormat } from '../types/response-format';
 
-//TODO: move to a common module
 @Catch(HttpException)
 export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: HttpException, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
 
-    const errorResponse = exception.getResponse() as {
-      message?: string;
-      errors?: string[];
-    };
+    //TODO: improve types
+    const errorResponse = exception.getResponse() as ResponseFormat;
 
-    response.json({
+    const formatted: ResponseFormat = {
       message: errorResponse.message,
       errors: errorResponse.errors,
-    });
+    };
+
+    response.json(formatted);
   }
 }
