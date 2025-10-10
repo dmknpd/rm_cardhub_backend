@@ -5,20 +5,18 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import bcrypt from 'bcrypt';
 
 import { UserRefreshToken } from 'src/database/entities/users/user_refresh_token.entity';
 import { User } from 'src/database/entities/users/user.entity';
 import { JwtPayload, JwtTokenPair, RefreshTokenData } from '../types/jwt';
+import { TokenRepository } from '../repository/token.repository';
 
 @Injectable()
 export class TokenService {
   constructor(
     private config: ConfigService,
-    @InjectRepository(UserRefreshToken)
-    private refreshTokenRepository: Repository<UserRefreshToken>,
+    private tokenRepository: TokenRepository,
     private jwtService: JwtService,
   ) {}
 
@@ -74,21 +72,16 @@ export class TokenService {
 
     // Ensure only one refresh token per device
     if (device) {
-      await this.refreshTokenRepository.delete({
-        user: { id: user.id },
-        device,
-      });
+      await this.tokenRepository.deleteByUserAndDevice(user.id, device);
     }
 
-    const refreshEntity = this.refreshTokenRepository.create({
+    await this.tokenRepository.create({
       token: hashedToken,
       expires_at: expiresAt,
       user,
       device,
       ip,
     });
-
-    await this.refreshTokenRepository.save(refreshEntity);
 
     return {
       token: refreshToken,
@@ -104,7 +97,7 @@ export class TokenService {
   ): Promise<JwtTokenPair> {
     const tokenEntity = await this.getValidTokenEntity(oldRefreshToken);
 
-    await this.refreshTokenRepository.delete(tokenEntity.id);
+    await this.tokenRepository.deleteById(tokenEntity.id);
 
     const tokens = await this.generateTokenPair(tokenEntity.user, device, ip);
 
@@ -115,15 +108,13 @@ export class TokenService {
   public async revokeRefreshToken(token: string): Promise<void> {
     const tokenEntity = await this.getValidTokenEntity(token);
 
-    await this.refreshTokenRepository.delete(tokenEntity.id);
+    await this.tokenRepository.deleteById(tokenEntity.id);
   }
 
   public async revokeAllRefreshTokens(token: string) {
     const tokenEntity = await this.getValidTokenEntity(token);
 
-    await this.refreshTokenRepository.delete({
-      user: { id: tokenEntity.user.id },
-    });
+    await this.tokenRepository.deleteAllByUser(tokenEntity.user.id);
   }
 
   // Throw UnauthorizedException if token is invalid or expired
@@ -150,10 +141,9 @@ export class TokenService {
       return null;
     }
 
-    const userRefreshTokens = await this.refreshTokenRepository.find({
-      where: { user: { id: payload.sub } },
-      relations: ['user'],
-    });
+    const userRefreshTokens = await this.tokenRepository.findAllByUserId(
+      payload.sub,
+    );
 
     for (const tokenEntity of userRefreshTokens) {
       const isMatch = await this.compareToken(refreshToken, tokenEntity.token);
@@ -164,7 +154,7 @@ export class TokenService {
           tokenEntity.expires_at.getTime() < Date.now();
 
         if (isExpired) {
-          await this.refreshTokenRepository.delete(tokenEntity.id);
+          await this.tokenRepository.deleteById(tokenEntity.id);
           return null;
         }
 
