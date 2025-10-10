@@ -1,9 +1,6 @@
-import {
-  ValidationPipe,
-  BadRequestException,
-  ValidationError,
-} from '@nestjs/common';
+import { ValidationPipe, ValidationError } from '@nestjs/common';
 import { ValidationErrors } from 'src/common/types/validation-errors';
+import { ValidationException } from '../exceptions/validation.exception';
 
 export const GlobalValidationPipe = new ValidationPipe({
   whitelist: true,
@@ -15,11 +12,8 @@ export const GlobalValidationPipe = new ValidationPipe({
         acc[error.property] = Object.values(error.constraints);
       }
       return acc;
-    }, {}) as ValidationErrors;
+    }, {} as ValidationErrors);
 
-    throw new BadRequestException({
-      message: 'Validation failed',
-      errors: formattedErrors,
-    });
+    throw new ValidationException(formattedErrors);
   },
 });

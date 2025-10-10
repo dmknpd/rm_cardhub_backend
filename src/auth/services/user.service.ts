@@ -1,14 +1,11 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
 
 import { User } from 'src/database/entities/users/user.entity';
+import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 
 @Injectable()
 export class UserService {
@@ -28,7 +25,7 @@ export class UserService {
     });
 
     if (existingUser) {
-      throw new ConflictException('User already exists');
+      throw new AlreadyExistsException('User', 'email');
     }
 
     const hashedPassword = await this.hashPassword(password);
