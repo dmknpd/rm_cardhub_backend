@@ -15,7 +15,7 @@ export class TokenRepository extends AbstractRepository<UserRefreshToken> {
   }
 
   public async findAllByUserId(userId: number): Promise<UserRefreshToken[]> {
-    return this.findAllWithWhere({ user: { id: userId } }, ['user']);
+    return this.findAll({ user: { id: userId } }, ['user']);
   }
 
   public async deleteAllByUser(userId: number): Promise<void> {

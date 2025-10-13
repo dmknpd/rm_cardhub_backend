@@ -18,17 +18,14 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
   }
 
   // --- FIND ---
-  public async findAll(relations?: string[]): Promise<T[]> {
-    return this.repository.find({
-      relations,
-    });
-  }
-
-  public async findAllWithWhere(
-    where: FindOptionsWhere<T>,
+  public async findAll(
+    where?: FindOptionsWhere<T>,
     relations?: string[],
   ): Promise<T[]> {
-    return this.repository.find({ where, relations });
+    return this.repository.find({
+      where,
+      relations,
+    });
   }
 
   public async findOne(

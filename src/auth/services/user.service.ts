@@ -18,7 +18,7 @@ export class UserService {
     email: string,
     password: string,
   ): Promise<User> {
-    const existingUser = await this.userRepository.findOneByEmail(email);
+    const existingUser = await this.getByEmail(email);
 
     if (existingUser) {
       throw new AlreadyExistsException('User', 'email');
