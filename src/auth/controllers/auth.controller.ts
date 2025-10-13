@@ -16,6 +16,7 @@ import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { UAParser } from 'ua-parser-js';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { SuccessResponse } from 'src/common/types/success-response';
 
 @Controller('auth')
 export class AuthController {
@@ -27,7 +28,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
     @Headers('user-agent') userAgent?: string,
     @Ip() ip?: string,
-  ) {
+  ): Promise<SuccessResponse> {
     const device = this.getDeviceInfo(userAgent);
 
     const { accessToken, refreshToken, refreshExpiresIn } =
@@ -56,7 +57,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
     @Headers('user-agent') userAgent?: string,
     @Ip() ip?: string,
-  ) {
+  ): Promise<SuccessResponse> {
     const device = this.getDeviceInfo(userAgent);
 
     const { accessToken, refreshToken, refreshExpiresIn } =
@@ -79,7 +80,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
     @Headers('user-agent') userAgent?: string,
     @Ip() ip?: string,
-  ) {
+  ): Promise<SuccessResponse> {
     const oldRefreshToken = req.cookies['refreshToken'] as string;
     const device = this.getDeviceInfo(userAgent);
 
@@ -102,7 +103,7 @@ export class AuthController {
   public async logout(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
-  ) {
+  ): Promise<SuccessResponse> {
     const refreshToken = req.cookies['refreshToken'] as string;
 
     await this.authService.logout(refreshToken);

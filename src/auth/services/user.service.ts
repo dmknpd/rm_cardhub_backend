@@ -1,60 +1,51 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
 
 import { User } from 'src/database/entities/users/user.entity';
+import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
+import { UserRepository } from '../repository/user.repository';
+import { AbstractService } from 'src/common/services/abstract.service';
+import { DeepPartial } from 'typeorm';
 
 @Injectable()
-export class UserService {
+export class UserService extends AbstractService<User, UserRepository> {
   constructor(
-    private config: ConfigService,
-    @InjectRepository(User)
-    private userRepository: Repository<User>,
-  ) {}
+    private readonly config: ConfigService,
+    userRepository: UserRepository,
+  ) {
+    super(userRepository);
+  }
 
-  public async create(
+  public async createUser(
     login: string,
     email: string,
     password: string,
   ): Promise<User> {
-    const existingUser = await this.userRepository.findOne({
-      where: { email },
-    });
+    const existingUser = await this.repository.findOneByEmail(email);
 
     if (existingUser) {
-      throw new ConflictException('User already exists');
+      throw new AlreadyExistsException('User', 'email');
     }
 
     const hashedPassword = await this.hashPassword(password);
 
-    const user = this.userRepository.create({
+    const userData: DeepPartial<User> = {
       login,
       email,
       password: hashedPassword,
-    });
+    };
 
-    return this.userRepository.save(user);
-  }
-
-  public async findByEmail(email: string): Promise<User | null> {
-    const user = await this.userRepository.findOne({
-      where: { email },
-    });
+    const user = await this.create(userData);
 
     return user;
   }
 
-  public async getById(id: number): Promise<User> {
-    const user = await this.userRepository.findOne({ where: { id } });
+  public async getByEmail(email: string): Promise<User | null> {
+    const user = await this.repository.findOneByEmail(email);
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(`${this.getEntityName()} not found`);
     }
 
     return user;

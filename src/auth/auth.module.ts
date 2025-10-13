@@ -11,6 +11,8 @@ import { UserRefreshToken } from 'src/database/entities/users/user_refresh_token
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { TokenService } from './services/token.service';
 import { UserService } from './services/user.service';
+import { TokenRepository } from './repository/token.repository';
+import { UserRepository } from './repository/user.repository';
 
 @Module({
   imports: [
@@ -27,6 +29,13 @@ import { UserService } from './services/user.service';
     TypeOrmModule.forFeature([User, UserRefreshToken]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, UserService, JwtStrategy],
+  providers: [
+    AuthService,
+    TokenService,
+    UserService,
+    TokenRepository,
+    UserRepository,
+    JwtStrategy,
+  ],
 })
 export class AuthModule {}
