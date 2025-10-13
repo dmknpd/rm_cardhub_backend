@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 
-import { UserService } from './user.service';
+import { UserService } from 'src/user/services/user.service';
 import { TokenService } from './token.service';
 import { JwtTokenPair } from '../types/jwt';
 
