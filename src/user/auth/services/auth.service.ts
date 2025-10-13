@@ -41,6 +41,8 @@ export class AuthService {
       );
     }
 
+    await this.userService.updateLastVisit(user.id);
+
     const tokens = await this.tokenService.generateTokenPair(user, device, ip);
 
     return tokens;
