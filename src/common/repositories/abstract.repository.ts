@@ -4,7 +4,6 @@ import {
   FindOptionsWhere,
   ObjectLiteral,
 } from 'typeorm';
-import { DeleteResult } from 'typeorm/browser';
 import { UpdateResult } from 'typeorm/browser';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 
@@ -51,11 +50,11 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
   }
 
   // --- DELETE ---
-  public async delete(where: FindOptionsWhere<T>): Promise<DeleteResult> {
-    return await this.repository.delete(where);
+  public async delete(where: FindOptionsWhere<T>): Promise<void> {
+    await this.repository.delete(where);
   }
 
-  public async deleteById(id: T['id']): Promise<DeleteResult> {
-    return await this.repository.delete(id);
+  public async deleteById(id: T['id']): Promise<void> {
+    await this.repository.delete(id);
   }
 }
