@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
 
-import { User } from 'src/database/entities/users/user.entity';
+import { User, UserRole } from 'src/database/entities/users/user.entity';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 import { UserRepository } from '../repository/user.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
@@ -49,6 +49,45 @@ export class UserService extends AbstractService<User, UserRepository> {
     }
 
     return user;
+  }
+
+  public async updateUser(
+    userId: number,
+    login?: string,
+    email?: string,
+    password?: string,
+  ): Promise<User | null> {
+    const user = await this.getById(userId);
+
+    if (email && email !== user.email) {
+      const existingEmail = await this.repository.findOneByEmail(email);
+      if (existingEmail) {
+        throw new AlreadyExistsException('User', 'email');
+      }
+    }
+
+    if (login && login !== user.login) {
+      const existingLogin = await this.repository.findOne({ login });
+      if (existingLogin) {
+        throw new AlreadyExistsException('User', 'login');
+      }
+    }
+
+    if (password) {
+      password = await this.hashPassword(password);
+    }
+
+    return this.update(userId, { login, email, password });
+  }
+
+  public async setRole(userId: number, role: UserRole): Promise<User | null> {
+    return this.update(userId, { role });
+  }
+
+  public async updateLastVisit(userId: number): Promise<void> {
+    await this.repository.update(userId, {
+      last_visit_date: new Date(),
+    });
   }
 
   // --- Utils ---
