@@ -18,10 +18,9 @@ export class AuthService {
     device?: string,
     ip?: string,
   ): Promise<JwtTokenPair> {
-    const user = await this.userService.create(login, email, password);
+    const user = await this.userService.createUser(login, email, password);
 
     const tokens = await this.tokenService.generateTokenPair(user, device, ip);
-
     return tokens;
   }
 
