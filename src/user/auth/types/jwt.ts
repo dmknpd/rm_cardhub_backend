@@ -13,3 +13,7 @@ export interface RefreshTokenData {
   token: string;
   expiresIn: number;
 }
+
+export interface AccessTokenData {
+  accessToken: string;
+}

@@ -1,4 +1,4 @@
-export interface SuccessResponse {
+export interface SuccessResponse<T = undefined> {
   message: string;
-  accessToken?: string;
+  data?: T;
 }
