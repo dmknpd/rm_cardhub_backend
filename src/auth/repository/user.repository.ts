@@ -9,9 +9,9 @@ import { AbstractRepository } from 'src/common/repositories/abstract.repository'
 export class UserRepository extends AbstractRepository<User> {
   constructor(
     @InjectRepository(User)
-    protected readonly repository: Repository<User>,
+    userRepository: Repository<User>,
   ) {
-    super(repository);
+    super(userRepository);
   }
 
   public async findOneByEmail(email: string): Promise<User | null> {
