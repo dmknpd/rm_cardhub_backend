@@ -38,7 +38,7 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     id: T['id'],
     relations?: string[],
   ): Promise<T | null> {
-    return this.repository.findOne({ where: id, relations });
+    return this.repository.findOne({ where: { id }, relations });
   }
 
   // --- UPDATE ---
