@@ -1,6 +1,6 @@
 import { IsEmail, MinLength, MaxLength, IsNotEmpty } from 'class-validator';
 
-import { MatchPassword } from '../decorators/match-password.decorator';
+import { MatchPassword } from '../../../common/decorators/match-password.decorator';
 
 export class RegisterDto {
   @IsNotEmpty({ message: 'Login is required' })
