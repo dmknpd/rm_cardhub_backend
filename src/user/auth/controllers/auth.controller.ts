@@ -15,7 +15,7 @@ import { AuthService } from '../services/auth.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { UAParser } from 'ua-parser-js';
-import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { AccessTokenData } from '../types/jwt';
 
