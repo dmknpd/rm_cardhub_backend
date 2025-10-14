@@ -1,0 +1,11 @@
+import { Card } from 'src/database/entities/cards/card.entity';
+import { CardRepository } from '../repositories/card.repository';
+import { AbstractService } from 'src/common/services/abstract.service';
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class CardService extends AbstractService<Card, CardRepository> {
+  constructor(cardRepository: CardRepository) {
+    super(cardRepository);
+  }
+}
