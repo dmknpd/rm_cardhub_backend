@@ -18,4 +18,11 @@ export class CardService extends AbstractService<Card, CardRepository> {
 
     return card;
   }
+
+  public async getCardsByIds(
+    ids: Card['id'][],
+    relations?: string[],
+  ): Promise<Card[]> {
+    return this.repository.findCardsById(ids, relations);
+  }
 }

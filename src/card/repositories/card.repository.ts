@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { Card } from 'src/database/entities/cards/card.entity';
@@ -12,5 +12,15 @@ export class CardRepository extends AbstractRepository<Card> {
     repository: Repository<Card>,
   ) {
     super(repository);
+  }
+
+  public async findCardsById(
+    ids: Card['id'][],
+    relations?: string[],
+  ): Promise<Card[]> {
+    return this.repository.find({
+      where: { id: In(ids) },
+      relations,
+    });
   }
 }
