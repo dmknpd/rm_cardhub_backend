@@ -1,5 +1,14 @@
-import { IsEmail, IsOptional, MinLength, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsEmail,
+  IsOptional,
+  MinLength,
+  MaxLength,
+  IsEnum,
+  IsInt,
+} from 'class-validator';
 import { MatchPassword } from 'src/common/decorators/match-password.decorator';
+import { UserRole } from 'src/database/entities/users/user.entity';
 
 export class UpdateUserDto {
   @IsOptional()
@@ -19,4 +28,15 @@ export class UpdateUserDto {
 
   @MatchPassword({ message: 'Confirm password must match password' })
   confirmPassword: string;
+}
+
+export class UpdateUserRoleDto {
+  @IsEnum(UserRole, { message: 'Invalid role' })
+  role: UserRole;
+}
+
+export class UpdateUserRatingDto {
+  @Type(() => Number)
+  @IsInt({ message: 'Rating must be an integer' })
+  rating: number;
 }
