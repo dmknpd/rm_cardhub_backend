@@ -12,8 +12,11 @@ import { UserService } from '../services/user.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { UserResponseDto } from '../dto/user-response.dto';
 import { SuccessResponse } from 'src/common/types/success-response';
-import { UpdateUserDto } from '../dto/update-user.dto';
-import { UpdateUserRoleDto } from '../dto/update-user-role.dto';
+import {
+  UpdateUserDto,
+  UpdateUserRatingDto,
+  UpdateUserRoleDto,
+} from '../dto/update-user.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { AdminGuard } from 'src/common/guards/admin.guard';
@@ -67,6 +70,21 @@ export class UserController {
 
     return {
       message: 'User role updated successfully',
+      data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id/rating')
+  async test(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUserRatingDto,
+    @CurrentUser('role') role: string,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const updatedUser = await this.userService.setRating(id, dto.rating);
+
+    return {
+      message: 'User rating updated successfully',
       data: transformToDto(UserResponseDto, updatedUser, role),
     };
   }
