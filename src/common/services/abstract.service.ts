@@ -3,7 +3,6 @@ import { DeepPartial, FindOptionsWhere, ObjectLiteral } from 'typeorm';
 
 import { AbstractRepository } from '../repositories/abstract.repository';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
-import { UpdateResult } from 'typeorm/browser';
 
 export abstract class AbstractService<
   T extends ObjectLiteral,
@@ -29,6 +28,7 @@ export abstract class AbstractService<
     relations?: string[],
   ): Promise<T> {
     const entity = await this.repository.findOne(where, relations);
+
     if (!entity) {
       throw new NotFoundException(`${this.getEntityName()} not found`);
     }
@@ -37,6 +37,7 @@ export abstract class AbstractService<
 
   public async getById(id: T['id'], relations?: string[]): Promise<T> {
     const entity = await this.repository.findOneById(id, relations);
+
     if (!entity) {
       throw new NotFoundException(
         `${this.getEntityName()} with id ${id} not found`,
@@ -49,7 +50,7 @@ export abstract class AbstractService<
   public async update(
     id: T['id'],
     data: QueryDeepPartialEntity<T>,
-  ): Promise<UpdateResult> {
+  ): Promise<T | null> {
     const entity = await this.repository.findOneById(id);
 
     if (!entity) {

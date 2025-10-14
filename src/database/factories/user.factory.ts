@@ -9,10 +9,8 @@ export default setSeederFactory(User, async (faker) => {
   const user = new User();
 
   const password = faker.internet.password();
-  const hashedPassword = await bcrypt.hash(
-    password,
-    process.env.BCRYPT_SALT ?? 10,
-  );
+  const saltRounds = Number(process.env.BCRYPT_SALT) || 10;
+  const hashedPassword = await bcrypt.hash(password, saltRounds);
 
   user.login = faker.internet.userName();
   user.email = faker.internet.email();

@@ -1,6 +1,13 @@
+import { UserRole } from 'src/database/entities/users/user.entity';
+
 export interface JwtPayload {
   sub: number;
-  role: string;
+  role: UserRole;
+}
+
+export interface DecodedTokenData {
+  userId: number;
+  role: UserRole;
 }
 
 export interface JwtTokenPair {
@@ -12,4 +19,8 @@ export interface JwtTokenPair {
 export interface RefreshTokenData {
   token: string;
   expiresIn: number;
+}
+
+export interface AccessTokenData {
+  accessToken: string;
 }

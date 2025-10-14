@@ -1,0 +1,92 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  UseGuards,
+} from '@nestjs/common';
+
+import { UserService } from '../services/user.service';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { UserResponseDto } from '../dto/user-response.dto';
+import { SuccessResponse } from 'src/common/types/success-response';
+import {
+  UpdateUserDto,
+  UpdateUserRatingDto,
+  UpdateUserRoleDto,
+} from '../dto/update-user.dto';
+import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { AdminGuard } from 'src/common/guards/admin.guard';
+import { UserRole } from 'src/database/entities/users/user.entity';
+
+@Controller('users')
+export class UserController {
+  constructor(private userService: UserService) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  public async getUser(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const user = await this.userService.getById(id);
+
+    return {
+      message: 'User fetched successfully',
+      data: transformToDto(UserResponseDto, user, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id')
+  public async updateUser(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUserDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const updatedUser = await this.userService.updateUser(
+      id,
+      dto.login,
+      dto.email,
+      dto.password,
+    );
+
+    return {
+      message: 'User updated successfully',
+      data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id/role')
+  async setRole(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUserRoleDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const updatedUser = await this.userService.setRole(id, dto.role);
+
+    return {
+      message: 'User role updated successfully',
+      data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id/rating')
+  async test(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateUserRatingDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const updatedUser = await this.userService.setRating(id, dto.rating);
+
+    return {
+      message: 'User rating updated successfully',
+      data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+}

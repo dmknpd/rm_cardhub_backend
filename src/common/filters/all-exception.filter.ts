@@ -4,12 +4,15 @@ import {
   ArgumentsHost,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { ExceptionResponse } from '../types/exception-response';
 
 @Catch()
 export class AllExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -26,6 +29,8 @@ export class AllExceptionFilter implements ExceptionFilter {
         errors: errorResponse.errors,
       };
     } else {
+      this.logger.error('Unhandled exception occurred', exception);
+
       status = HttpStatus.INTERNAL_SERVER_ERROR;
       formatted = {
         message: 'Internal server error',

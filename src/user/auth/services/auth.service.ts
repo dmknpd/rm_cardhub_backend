@@ -1,6 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 
-import { UserService } from './user.service';
+import { UserService } from 'src/user/services/user.service';
 import { TokenService } from './token.service';
 import { JwtTokenPair } from '../types/jwt';
 
@@ -40,6 +40,8 @@ export class AuthService {
         'User does not exist or invalid credentials',
       );
     }
+
+    await this.userService.updateLastVisit(user.id);
 
     const tokens = await this.tokenService.generateTokenPair(user, device, ip);
 

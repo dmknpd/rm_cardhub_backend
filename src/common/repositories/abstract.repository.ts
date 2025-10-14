@@ -4,7 +4,6 @@ import {
   FindOptionsWhere,
   ObjectLiteral,
 } from 'typeorm';
-import { UpdateResult } from 'typeorm/browser';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 
 export abstract class AbstractRepository<T extends ObjectLiteral> {
@@ -38,15 +37,17 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     id: T['id'],
     relations?: string[],
   ): Promise<T | null> {
-    return this.repository.findOne({ where: id, relations });
+    return this.repository.findOne({ where: { id }, relations });
   }
 
   // --- UPDATE ---
   public async update(
     id: T['id'],
     data: QueryDeepPartialEntity<T>,
-  ): Promise<UpdateResult> {
-    return this.repository.update(id, data);
+  ): Promise<T | null> {
+    await this.repository.update(id, data);
+
+    return this.findOneById(id);
   }
 
   // --- DELETE ---
