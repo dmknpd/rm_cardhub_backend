@@ -1,3 +1,5 @@
+import { CharacterType } from 'src/database/entities/cards/card.entity';
+
 export interface RMInfo {
   count: number;
   pages: number;
@@ -15,7 +17,7 @@ export interface RMCharacter {
   id: number;
   name: string;
   status: string;
-  species: string;
+  species: CharacterType;
   type: string;
   gender: string;
   origin: {
