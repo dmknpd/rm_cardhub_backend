@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
 
@@ -43,10 +43,6 @@ export class UserService extends AbstractService<User, UserRepository> {
 
   public async getByEmail(email: string): Promise<User | null> {
     const user = await this.repository.findOneByEmail(email);
-
-    if (!user) {
-      throw new NotFoundException(`${this.getEntityName()} not found`);
-    }
 
     return user;
   }
