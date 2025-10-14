@@ -1,9 +1,10 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
 import {
   CardRarity,
   CardSource,
 } from 'src/database/entities/cards/card.entity';
 import { UserRole } from 'src/database/entities/users/user.entity';
+import { UserResponseDto } from 'src/user/dto/user-response.dto';
 
 @Exclude()
 export class CardResponseDto {
@@ -30,4 +31,10 @@ export class CardResponseDto {
 
   @Expose()
   created_at: Date;
+
+  @Expose({ groups: [UserRole.ADMIN] })
+  @Type(() => UserResponseDto)
+  createdBy?: UserResponseDto;
+
+  //TODO: add relations
 }

@@ -22,13 +22,14 @@ import { AdminGuard } from 'src/common/guards/admin.guard';
 export class CardController {
   constructor(private cardService: CardService) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   @Post()
   public async createCard(
     @Body() dto: CreateCardDto,
+    @CurrentUser('userId') userId: number,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<CardResponseDto>> {
-    const newCard = await this.cardService.create(dto);
+    const newCard = await this.cardService.createCard(dto, userId);
 
     return {
       message: 'Card created successfully',
@@ -60,6 +61,21 @@ export class CardController {
 
     return {
       message: 'Card fetched successfully',
+      data: transformToDto(CardResponseDto, card, role),
+    };
+  }
+
+  //TODO: add relations
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  public async getCardDetails(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<CardResponseDto>> {
+    const card = await this.cardService.getById(id);
+
+    return {
+      message: 'Card details fetched successfully',
       data: transformToDto(CardResponseDto, card, role),
     };
   }
