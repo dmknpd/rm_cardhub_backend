@@ -16,6 +16,7 @@ import { UpdateUserDto } from '../dto/update-user.dto';
 import { UpdateUserRoleDto } from '../dto/update-user-role.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
+import { AdminGuard } from 'src/common/guards/admin.guard';
 
 @Controller('users')
 export class UserController {
@@ -55,8 +56,7 @@ export class UserController {
     };
   }
 
-  //TODO: role guard
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch(':id/role')
   async setRole(
     @Param('id', ParseIntPipe) id: number,
