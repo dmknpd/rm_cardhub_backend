@@ -10,7 +10,7 @@ import bcrypt from 'bcrypt';
 import { UserRefreshToken } from 'src/database/entities/users/user_refresh_token.entity';
 import { User } from 'src/database/entities/users/user.entity';
 import { JwtPayload, JwtTokenPair, RefreshTokenData } from '../types/jwt';
-import { TokenRepository } from '../repository/token.repository';
+import { TokenRepository } from '../repositories/token.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 
 @Injectable()

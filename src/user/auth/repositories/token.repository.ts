@@ -9,9 +9,9 @@ import { AbstractRepository } from 'src/common/repositories/abstract.repository'
 export class TokenRepository extends AbstractRepository<UserRefreshToken> {
   constructor(
     @InjectRepository(UserRefreshToken)
-    tokenRepository: Repository<UserRefreshToken>,
+    repository: Repository<UserRefreshToken>,
   ) {
-    super(tokenRepository);
+    super(repository);
   }
 
   public async findAllByUserId(userId: number): Promise<UserRefreshToken[]> {

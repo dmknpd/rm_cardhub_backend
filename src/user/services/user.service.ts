@@ -4,7 +4,7 @@ import bcrypt from 'bcrypt';
 
 import { User, UserRole } from 'src/database/entities/users/user.entity';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
-import { UserRepository } from '../repository/user.repository';
+import { UserRepository } from '../repositories/user.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { DeepPartial } from 'typeorm';
 

@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { UserRefreshToken } from 'src/database/entities/users/user_refresh_token.entity';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { TokenService } from './services/token.service';
-import { TokenRepository } from './repository/token.repository';
+import { TokenRepository } from './repositories/token.repository';
 import { UserModule } from '../user.module';
 
 @Module({
