@@ -20,6 +20,7 @@ import {
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { AdminGuard } from 'src/common/guards/admin.guard';
+import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Controller('users')
 export class UserController {
@@ -29,7 +30,7 @@ export class UserController {
   @Get(':id')
   public async getUser(
     @Param('id', ParseIntPipe) id: number,
-    @CurrentUser('role') role: string,
+    @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const user = await this.userService.getById(id);
 
@@ -44,7 +45,7 @@ export class UserController {
   public async updateUser(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
-    @CurrentUser('role') role: string,
+    @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.updateUser(
       id,
@@ -64,7 +65,7 @@ export class UserController {
   async setRole(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserRoleDto,
-    @CurrentUser('role') role: string,
+    @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.setRole(id, dto.role);
 
@@ -79,7 +80,7 @@ export class UserController {
   async test(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserRatingDto,
-    @CurrentUser('role') role: string,
+    @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.setRating(id, dto.rating);
 
