@@ -17,7 +17,7 @@ export class CardSet {
   name: string;
 
   @Column({ type: 'integer', default: 0 })
-  bonus_raiting: number;
+  bonus_rating: number;
 
   @CreateDateColumn()
   created_at: Date;
