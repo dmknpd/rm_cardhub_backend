@@ -1,4 +1,5 @@
 import { Exclude, Expose } from 'class-transformer';
+import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Exclude()
 export class UserResponseDto {
@@ -7,6 +8,12 @@ export class UserResponseDto {
 
   @Expose()
   login: string;
+
+  @Expose({ groups: ['admin'] })
+  email: string;
+
+  @Expose({ groups: ['admin'] })
+  role: UserRole;
 
   @Expose()
   rating: number;
