@@ -57,7 +57,7 @@ export class UserController {
   @Patch(':id/role')
   async setRole(
     @Param('id', ParseIntPipe) id: number,
-    @Body('role') dto: UpdateUserRoleDto,
+    @Body() dto: UpdateUserRoleDto,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.setRole(id, dto.role);
 
