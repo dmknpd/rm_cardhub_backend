@@ -11,10 +11,11 @@ import {
 import { UserService } from '../services/user.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UserResponseDto } from '../dto/user-response.dto';
-import { plainToInstance } from 'class-transformer';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { UpdateUserDto } from '../dto/update-user.dto';
 import { UpdateUserRoleDto } from '../dto/update-user-role.dto';
+import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
+import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 
 @Controller('users')
 export class UserController {
@@ -24,12 +25,13 @@ export class UserController {
   @Get(':id')
   public async getUser(
     @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('role') role: string,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const user = await this.userService.getById(id);
 
     return {
       message: 'User fetched successfully',
-      data: plainToInstance(UserResponseDto, user),
+      data: transformToDto(UserResponseDto, user, role),
     };
   }
 
@@ -38,6 +40,7 @@ export class UserController {
   public async updateUser(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserDto,
+    @CurrentUser('role') role: string,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.updateUser(
       id,
@@ -48,7 +51,7 @@ export class UserController {
 
     return {
       message: 'User updated successfully',
-      data: plainToInstance(UserResponseDto, updatedUser),
+      data: transformToDto(UserResponseDto, updatedUser, role),
     };
   }
 
@@ -58,12 +61,13 @@ export class UserController {
   async setRole(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserRoleDto,
+    @CurrentUser('role') role: string,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.setRole(id, dto.role);
 
     return {
       message: 'User role updated successfully',
-      data: plainToInstance(UserResponseDto, updatedUser),
+      data: transformToDto(UserResponseDto, updatedUser, role),
     };
   }
 }
