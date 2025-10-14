@@ -47,6 +47,7 @@ export class UserService extends AbstractService<User, UserRepository> {
     return user;
   }
 
+  // --- Update ---
   public async updateUser(
     userId: number,
     login?: string,
@@ -84,6 +85,33 @@ export class UserService extends AbstractService<User, UserRepository> {
     await this.repository.update(userId, {
       last_visit_date: new Date(),
     });
+  }
+
+  // --- Rating ---
+  public async setRating(userId: number, rating: number): Promise<User | null> {
+    return this.update(userId, { rating });
+  }
+
+  public async incrementRating(
+    userId: number,
+    amount: number = 1,
+  ): Promise<User | null> {
+    const user = await this.getById(userId);
+
+    const newRating = user.rating + amount;
+
+    return this.update(userId, { rating: newRating });
+  }
+
+  public async decrementRating(
+    userId: number,
+    amount: number = 1,
+  ): Promise<User | null> {
+    const user = await this.getById(userId);
+
+    const newRating = Math.max(0, user.rating - amount);
+
+    return this.update(userId, { rating: newRating });
   }
 
   // --- Utils ---
