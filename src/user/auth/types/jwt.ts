@@ -3,6 +3,11 @@ export interface JwtPayload {
   role: string;
 }
 
+export interface DecodedTokenData {
+  userId: number;
+  role: string;
+}
+
 export interface JwtTokenPair {
   accessToken: string;
   refreshToken: string;
