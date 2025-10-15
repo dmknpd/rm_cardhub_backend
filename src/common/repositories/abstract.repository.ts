@@ -15,6 +15,10 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     return this.repository.save(entity);
   }
 
+  public async save(entity: T): Promise<T> {
+    return this.repository.save(entity);
+  }
+
   // --- FIND ---
   public async findAll(
     where?: FindOptionsWhere<T>,

@@ -1,4 +1,5 @@
-import { Exclude, Expose } from 'class-transformer';
+import { Exclude, Expose, Type } from 'class-transformer';
+import { CardResponseDto } from './card-response.dto';
 
 @Exclude()
 export class CardSetResponseDto {
@@ -13,4 +14,8 @@ export class CardSetResponseDto {
 
   @Expose()
   created_at: Date;
+
+  @Expose()
+  @Type(() => CardResponseDto)
+  cards?: CardResponseDto;
 }
