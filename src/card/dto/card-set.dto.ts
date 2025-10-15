@@ -22,5 +22,5 @@ export class CreateCardSetDto {
   @IsArray({ message: 'Card IDs must be an array' })
   @ArrayMinSize(1, { message: 'At least one card ID is required' })
   @IsInt({ each: true, message: 'Each card ID must be an integer' })
-  cardIds: number[];
+  cards: number[];
 }

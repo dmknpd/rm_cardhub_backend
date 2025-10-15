@@ -8,7 +8,10 @@ export abstract class AbstractService<
   T extends ObjectLiteral,
   R extends AbstractRepository<T>,
 > {
-  protected constructor(protected readonly repository: R) {}
+  protected constructor(
+    protected readonly repository: R,
+    protected readonly entityName: string,
+  ) {}
 
   // --- CREATE ---
   public async create(data: DeepPartial<T>): Promise<T> {
@@ -23,6 +26,14 @@ export abstract class AbstractService<
     return this.repository.findAll(where, relations);
   }
 
+  public async getAllPaginated(
+    skip: number,
+    take: number,
+    relations?: string[],
+  ): Promise<[T[], number]> {
+    return this.repository.findAllAndCount(skip, take, relations);
+  }
+
   public async getOne(
     where: FindOptionsWhere<T>,
     relations?: string[],
@@ -30,7 +41,7 @@ export abstract class AbstractService<
     const entity = await this.repository.findOne(where, relations);
 
     if (!entity) {
-      throw new NotFoundException(`${this.getEntityName()} not found`);
+      throw new NotFoundException(`${this.entityName} not found`);
     }
     return entity;
   }
@@ -39,9 +50,7 @@ export abstract class AbstractService<
     const entity = await this.repository.findOneById(id, relations);
 
     if (!entity) {
-      throw new NotFoundException(
-        `${this.getEntityName()} with id ${id} not found`,
-      );
+      throw new NotFoundException(`${this.entityName} with id ${id} not found`);
     }
     return entity;
   }
@@ -54,9 +63,7 @@ export abstract class AbstractService<
     const entity = await this.repository.findOneById(id);
 
     if (!entity) {
-      throw new NotFoundException(
-        `${this.getEntityName()} with id ${id} not found`,
-      );
+      throw new NotFoundException(`${this.entityName} with id ${id} not found`);
     }
 
     return this.repository.update(id, data);
@@ -69,10 +76,5 @@ export abstract class AbstractService<
 
   public async deleteById(id: T['id']): Promise<void> {
     await this.repository.delete(id);
-  }
-
-  // --- UTILS ---
-  protected getEntityName(): string {
-    return this.constructor.name.replace('Service', '');
   }
 }

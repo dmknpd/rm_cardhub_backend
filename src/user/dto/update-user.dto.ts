@@ -1,11 +1,10 @@
-import { Type } from 'class-transformer';
 import {
   IsEmail,
   IsOptional,
   MinLength,
   MaxLength,
   IsEnum,
-  IsInt,
+  IsNotEmpty,
 } from 'class-validator';
 import { MatchPassword } from 'src/common/decorators/match-password.decorator';
 import { UserRole } from 'src/database/entities/users/user.entity';
@@ -31,12 +30,12 @@ export class UpdateUserDto {
 }
 
 export class UpdateUserRoleDto {
+  @IsNotEmpty({ message: 'Role is required' })
   @IsEnum(UserRole, { message: 'Invalid role' })
   role: UserRole;
 }
 
 export class UpdateUserRatingDto {
-  @Type(() => Number)
-  @IsInt({ message: 'Rating must be an integer' })
+  @IsNotEmpty({ message: 'Rating is required' })
   rating: number;
 }

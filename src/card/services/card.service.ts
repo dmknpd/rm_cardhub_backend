@@ -7,7 +7,7 @@ import { CreateCardDto } from '../dto/card.dto';
 @Injectable()
 export class CardService extends AbstractService<Card, CardRepository> {
   constructor(cardRepository: CardRepository) {
-    super(cardRepository);
+    super(cardRepository, 'Card');
   }
 
   public async createCard(dto: CreateCardDto, userId: number) {

@@ -26,6 +26,18 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     });
   }
 
+  public async findAllAndCount(
+    skip: number,
+    take: number,
+    relations?: string[],
+  ): Promise<[T[], number]> {
+    return this.repository.findAndCount({
+      skip,
+      take,
+      relations,
+    });
+  }
+
   public async findOne(
     where: FindOptionsWhere<T>,
     relations?: string[],
