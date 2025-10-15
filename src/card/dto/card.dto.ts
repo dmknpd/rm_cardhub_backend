@@ -23,11 +23,11 @@ export class CreateCardDto {
   @IsEnum(CharacterType, {
     message: `Character type must be one of: ${Object.values(CharacterType).join(', ')}`,
   })
-  character_type: CharacterType;
+  character_type?: CharacterType;
 
   @IsOptional()
   @IsEnum(CardRarity, {
     message: `Rarity must be one of: ${Object.values(CardRarity).join(', ')}`,
   })
-  rarity: CardRarity;
+  rarity?: CardRarity;
 }
