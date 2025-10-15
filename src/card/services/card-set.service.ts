@@ -15,7 +15,7 @@ export class CardSetService extends AbstractService<
     cardSetRepository: CardSetRepository,
     private cardService: CardService,
   ) {
-    super(cardSetRepository);
+    super(cardSetRepository, 'Card Set');
   }
 
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {

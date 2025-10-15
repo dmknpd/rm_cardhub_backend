@@ -23,7 +23,7 @@ export class TokenService extends AbstractService<
     tokenRepository: TokenRepository,
     private jwtService: JwtService,
   ) {
-    super(tokenRepository);
+    super(tokenRepository, 'Token');
   }
 
   // --- Generate ---

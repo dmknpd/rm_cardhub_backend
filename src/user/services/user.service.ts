@@ -14,7 +14,7 @@ export class UserService extends AbstractService<User, UserRepository> {
     private readonly config: ConfigService,
     userRepository: UserRepository,
   ) {
-    super(userRepository);
+    super(userRepository, 'User');
   }
 
   public async createUser(
