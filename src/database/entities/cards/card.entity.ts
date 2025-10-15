@@ -28,6 +28,19 @@ export enum CardSource {
   CUSTOM = 'custom',
 }
 
+export enum CharacterType {
+  ALIEN = 'Alien',
+  DISEASE = 'Disease',
+  POOPYBUTTHOLE = 'Poopybutthole',
+  ROBOT = 'Robot',
+  CRONENBERG = 'Cronenberg',
+  HUMANOID = 'Humanoid',
+  HUMAN = 'Human',
+  MYTHOLOGICAL_CREATURE = 'Mythological Creature',
+  UNKNOWN = 'unknown',
+  ANIMAL = 'Animal',
+}
+
 @Entity('cards')
 export class Card {
   @PrimaryGeneratedColumn()
@@ -39,16 +52,20 @@ export class Card {
   @Column({ type: 'varchar', length: 100, nullable: true })
   image: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  character_type: string;
+  @Column({
+    type: 'varchar',
+    enum: CharacterType,
+    default: CharacterType.UNKNOWN,
+  })
+  character_type: CharacterType;
 
-  @Column({ type: 'enum', enum: CardRarity })
+  @Column({ type: 'enum', enum: CardRarity, default: CardRarity.COMMON })
   rarity: CardRarity;
 
   @Column({ type: 'boolean', default: false })
   active: boolean;
 
-  @Column({ type: 'enum', enum: CardSource })
+  @Column({ type: 'enum', enum: CardSource, default: CardSource.CUSTOM })
   source: CardSource;
 
   @CreateDateColumn()

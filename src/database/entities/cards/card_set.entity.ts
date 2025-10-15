@@ -13,11 +13,11 @@ export class CardSet {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'varchar', length: 100 })
+  @Column({ type: 'varchar', length: 100, unique: true })
   name: string;
 
   @Column({ type: 'integer', default: 0 })
-  bonus_raiting: number;
+  bonus_rating: number;
 
   @CreateDateColumn()
   created_at: Date;

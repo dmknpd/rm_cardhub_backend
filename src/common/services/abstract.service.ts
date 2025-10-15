@@ -17,7 +17,7 @@ export abstract class AbstractService<
 
   // --- GET ---
   public async getAll(
-    where: FindOptionsWhere<T>,
+    where?: FindOptionsWhere<T>,
     relations?: string[],
   ): Promise<T[]> {
     return this.repository.findAll(where, relations);

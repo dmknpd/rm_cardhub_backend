@@ -1,0 +1,28 @@
+import { Card } from 'src/database/entities/cards/card.entity';
+import { CardRepository } from '../repositories/card.repository';
+import { AbstractService } from 'src/common/services/abstract.service';
+import { Injectable } from '@nestjs/common';
+import { CreateCardDto } from '../dto/card.dto';
+
+@Injectable()
+export class CardService extends AbstractService<Card, CardRepository> {
+  constructor(cardRepository: CardRepository) {
+    super(cardRepository);
+  }
+
+  public async createCard(dto: CreateCardDto, userId: number) {
+    const card = await this.create({
+      ...dto,
+      createdBy: { id: userId },
+    });
+
+    return card;
+  }
+
+  public async getCardsByIds(
+    ids: Card['id'][],
+    relations?: string[],
+  ): Promise<Card[]> {
+    return this.repository.findCardsById(ids, relations);
+  }
+}
