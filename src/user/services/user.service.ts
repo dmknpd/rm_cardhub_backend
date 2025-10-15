@@ -7,6 +7,7 @@ import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exce
 import { UserRepository } from '../repositories/user.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { DeepPartial } from 'typeorm';
+import { UpdateUserDto } from '../dto/update-user.dto';
 
 @Injectable()
 export class UserService extends AbstractService<User, UserRepository> {
@@ -22,7 +23,7 @@ export class UserService extends AbstractService<User, UserRepository> {
     email: string,
     password: string,
   ): Promise<User> {
-    const existingUser = await this.repository.findOneByEmail(email);
+    const existingUser = await this.getByEmail(email);
 
     if (existingUser) {
       throw new AlreadyExistsException('User', 'email');
@@ -42,7 +43,7 @@ export class UserService extends AbstractService<User, UserRepository> {
   }
 
   public async getByEmail(email: string): Promise<User | null> {
-    const user = await this.repository.findOneByEmail(email);
+    const user = await this.getOne({ email });
 
     return user;
   }
@@ -50,10 +51,11 @@ export class UserService extends AbstractService<User, UserRepository> {
   // --- Update ---
   public async updateUser(
     userId: number,
-    login?: string,
-    email?: string,
-    password?: string,
+    dto: UpdateUserDto,
   ): Promise<User | null> {
+    const { email, login } = dto;
+    let { password } = dto;
+
     const user = await this.getById(userId);
 
     if (email && email !== user.email) {

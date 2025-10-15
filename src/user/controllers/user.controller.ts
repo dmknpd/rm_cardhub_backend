@@ -47,12 +47,7 @@ export class UserController {
     @Body() dto: UpdateUserDto,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
-    const updatedUser = await this.userService.updateUser(
-      id,
-      dto.login,
-      dto.email,
-      dto.password,
-    );
+    const updatedUser = await this.userService.updateUser(id, dto);
 
     return {
       message: 'User updated successfully',
@@ -77,7 +72,7 @@ export class UserController {
 
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch(':id/rating')
-  async test(
+  async setRating(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateUserRatingDto,
     @CurrentUser('role') role: UserRole,
