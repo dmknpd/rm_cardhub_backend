@@ -19,7 +19,7 @@ export class CardSetService extends AbstractService<
   }
 
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {
-    const cards = await this.cardService.getCardsByIds(dto.cardIds);
+    const cards = await this.cardService.getCardsByIds(dto.cards);
 
     const cardSet = await this.create({
       name: dto.name,
@@ -29,4 +29,6 @@ export class CardSetService extends AbstractService<
 
     return cardSet;
   }
+
+  //TODO update
 }
