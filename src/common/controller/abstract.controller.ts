@@ -40,13 +40,13 @@ export abstract class AbstractController<
   @Post()
   public async create(
     @Body() dto: CreateDto,
-    @CurrentUser() tokenData: DecodedTokenData,
+    @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<ResponseDto>> {
     const entity = await this.service.create(dto);
 
     return {
       message: `${this.entityName} created successfully`,
-      data: transformToDto(this.responseDtoClass, entity, tokenData.role),
+      data: transformToDto(this.responseDtoClass, entity, currentUser.role),
     };
   }
 
@@ -54,7 +54,7 @@ export abstract class AbstractController<
   @UseGuards(JwtAuthGuard)
   @Get()
   public async getAllPaginated(
-    @CurrentUser() tokenData: DecodedTokenData,
+    @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
   ): Promise<PaginatedSuccessResponse<ResponseDto>> {
@@ -64,7 +64,7 @@ export abstract class AbstractController<
 
     return {
       message: `${this.entityName}s fetched successfully`,
-      data: transformToDto(this.responseDtoClass, entities, tokenData.role),
+      data: transformToDto(this.responseDtoClass, entities, currentUser.role),
       pagination: {
         total,
         page,
@@ -79,13 +79,13 @@ export abstract class AbstractController<
   @Get(':id')
   public async getById(
     @Param('id') id: Entity['id'],
-    @CurrentUser() tokenData: DecodedTokenData,
+    @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<ResponseDto>> {
     const entity = await this.service.getById(id);
 
     return {
       message: `${this.entityName} fetched successfully`,
-      data: transformToDto(this.responseDtoClass, entity, tokenData.role),
+      data: transformToDto(this.responseDtoClass, entity, currentUser.role),
     };
   }
 
@@ -95,13 +95,13 @@ export abstract class AbstractController<
   public async update(
     @Param('id') id: Entity['id'],
     @Body() dto: CreateDto,
-    @CurrentUser() tokenData: DecodedTokenData,
+    @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<ResponseDto>> {
     const updated = await this.service.update(id, dto);
 
     return {
       message: `${this.entityName} updated successfully`,
-      data: transformToDto(this.responseDtoClass, updated, tokenData.role),
+      data: transformToDto(this.responseDtoClass, updated, currentUser.role),
     };
   }
 

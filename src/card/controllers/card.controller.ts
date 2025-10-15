@@ -27,13 +27,13 @@ export class CardController extends AbstractController<
   @Post()
   public async create(
     @Body() dto: CreateCardDto,
-    @CurrentUser() tokenData: DecodedTokenData,
+    @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<CardResponseDto>> {
-    const newCard = await this.service.createCard(dto, tokenData.userId);
+    const newCard = await this.service.createCard(dto, currentUser.userId);
 
     return {
       message: 'Card created successfully',
-      data: transformToDto(CardResponseDto, newCard, tokenData.role),
+      data: transformToDto(CardResponseDto, newCard, currentUser.role),
     };
   }
 
@@ -42,13 +42,13 @@ export class CardController extends AbstractController<
   // @Get(':id')
   // public async getCardDetails(
   //   @Param('id', ParseIntPipe) id: number,
-  //   @CurrentUser('role') role: UserRole,
+  //   @CurrentUser() currentUser: DecodedTokenData,
   // ): Promise<SuccessResponse<CardResponseDto>> {
   //   const card = await this.cardService.getById(id);
 
   //   return {
   //     message: 'Card details fetched successfully',
-  //     data: transformToDto(CardResponseDto, card, role),
+  //     data: transformToDto(CardResponseDto, card, currentUser.role),
   //   };
   // }
 }
