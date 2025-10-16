@@ -26,7 +26,7 @@ export class CardSetService extends AbstractService<
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {
     const { name, bonus_rating, cardsId } = dto;
 
-    const existingCardSet = await this.getOne({ name });
+    const existingCardSet = await this.getOneByName(name);
 
     if (existingCardSet) {
       throw new AlreadyExistsException('Card Set', 'name');
@@ -52,7 +52,7 @@ export class CardSetService extends AbstractService<
     const cardSet = await this.getById(id, ['cards']);
 
     if (name && name !== cardSet.name) {
-      const existing = await this.getOne({ name });
+      const existing = await this.getOneByName(name);
 
       if (existing) {
         throw new AlreadyExistsException('Card Set', 'name');
@@ -70,6 +70,12 @@ export class CardSetService extends AbstractService<
     }
 
     return this.repository.save(cardSet);
+  }
+
+  public async getOneByName(name: string): Promise<CardSet | null> {
+    const cardSet = await this.repository.findOneByName(name);
+
+    return cardSet;
   }
 
   // --- Cards ---

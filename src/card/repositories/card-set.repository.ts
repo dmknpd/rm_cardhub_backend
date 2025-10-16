@@ -13,4 +13,8 @@ export class CardSetRepository extends AbstractRepository<CardSet> {
   ) {
     super(repository);
   }
+
+  public async findOneByName(name: string): Promise<CardSet | null> {
+    return this.findOne({ name });
+  }
 }
