@@ -60,7 +60,7 @@ export class CardSetController extends AbstractController<
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get(':id/details')
+  @Get(':id/cards')
   public async getById(
     @Param('id') id: number,
     @CurrentUser() currentUser: DecodedTokenData,
@@ -68,7 +68,7 @@ export class CardSetController extends AbstractController<
     const cardSetWithCards = await this.service.getCardSetWithCards(id);
 
     return {
-      message: `${this.entityName} details fetched successfully`,
+      message: `${this.entityName} with Cards fetched successfully`,
       data: transformToDto(
         this.responseDtoClass,
         cardSetWithCards,
