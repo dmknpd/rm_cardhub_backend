@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -56,6 +57,37 @@ export class CardSetController extends AbstractController<
     return {
       message: `${this.entityName} updated successfully`,
       data: transformToDto(this.responseDtoClass, updated, currentUser.role),
+    };
+  }
+
+  // --- Cards ---
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Post(':id/cards/:cardId')
+  public async addCardToSet(
+    @Param('id') id: number,
+    @Param('cardId') cardId: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardSetResponseDto>> {
+    const updatedSet = await this.service.addCardToSet(id, cardId);
+
+    return {
+      message: `Card added to ${this.entityName} successfully`,
+      data: transformToDto(this.responseDtoClass, updatedSet, currentUser.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Delete(':id/cards/:cardId')
+  public async removeCardFromSet(
+    @Param('id') id: number,
+    @Param('cardId') cardId: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardSetResponseDto>> {
+    const updatedSet = await this.service.removeCardFromSet(id, cardId);
+
+    return {
+      message: `Card removed from ${this.entityName} successfully`,
+      data: transformToDto(this.responseDtoClass, updatedSet, currentUser.role),
     };
   }
 
