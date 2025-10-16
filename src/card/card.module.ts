@@ -13,5 +13,6 @@ import { CardSetRepository } from './repositories/card-set.repository';
   imports: [TypeOrmModule.forFeature([Card, CardSet])],
   controllers: [CardController, CardSetController],
   providers: [CardService, CardRepository, CardSetService, CardSetRepository],
+  exports: [CardService],
 })
 export class CardModule {}
