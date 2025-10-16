@@ -13,4 +13,17 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
   ) {
     super(repository);
   }
+
+  public async getUsersCardsPaginated(
+    userId: number,
+    skip: number,
+    take: number,
+  ): Promise<[UserCard[], number]> {
+    return this.repository.findAndCount({
+      where: { user: { id: userId } },
+      relations: ['card'],
+      skip,
+      take,
+    });
+  }
 }

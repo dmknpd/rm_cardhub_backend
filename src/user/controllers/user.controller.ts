@@ -24,7 +24,7 @@ import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Controller('users')
 export class UserController {
-  constructor(private userService: UserService) {}
+  constructor(private readonly userService: UserService) {}
 
   @UseGuards(JwtAuthGuard)
   @Get(':id')

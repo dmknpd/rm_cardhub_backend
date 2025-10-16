@@ -30,7 +30,7 @@ export abstract class AbstractController<
   public async getAllPaginated(
     @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
-    @Query('limit') limit: number = 20,
+    @Query('limit') limit: number = 10,
   ): Promise<PaginatedSuccessResponse<ResponseDto>> {
     const skip = (page - 1) * limit;
 

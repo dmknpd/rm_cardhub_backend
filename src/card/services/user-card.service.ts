@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { UserCard } from 'src/database/entities/users/user_card.entity';
-import { UserCardRepository } from '../repositories/user-card.repository';
+import { UserCardRepository } from '../../card/repositories/user-card.repository';
 import { CardService } from '../../card/services/card.service';
 import { UserService } from 'src/user/services/user.service';
 
@@ -19,7 +19,10 @@ export class UserCardService extends AbstractService<
     super(userCardRepository, 'User Card');
   }
 
-  public async addCardToUser(userId: number, cardId: number) {
+  public async addCardToUser(
+    userId: number,
+    cardId: number,
+  ): Promise<UserCard> {
     const user = await this.userService.getById(userId);
     const card = await this.cardService.getById(cardId);
 
@@ -30,4 +33,24 @@ export class UserCardService extends AbstractService<
     });
     return userCard;
   }
+
+  public async getUserCardsPaginated(
+    userId: number,
+    skip: number,
+    take: number,
+  ): Promise<[UserCard[], number]> {
+    await this.userService.getById(userId);
+
+    const userCardsPaginated = await this.repository.getUsersCardsPaginated(
+      userId,
+      skip,
+      take,
+    );
+
+    return userCardsPaginated;
+  }
+
+  // async removeUserCard(userId: number, cardId: number) {
+
+  // }
 }

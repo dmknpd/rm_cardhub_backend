@@ -93,7 +93,7 @@ export class CardSetController extends AbstractController<
 
   @UseGuards(JwtAuthGuard)
   @Get(':id/cards')
-  public async getById(
+  public async getCards(
     @Param('id') id: number,
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<CardSetResponseDto>> {
