@@ -59,6 +59,7 @@ export class CardController extends AbstractController<
   }
 
   // //TODO: add relations
+
   // @UseGuards(JwtAuthGuard)
   // @Get(':id')
   // public async getCardDetails(

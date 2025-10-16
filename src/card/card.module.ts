@@ -13,10 +13,22 @@ import { UserModule } from 'src/user/user.module';
 import { UserCardController } from './controllers/user-card.controller';
 import { UserCardRepository } from './repositories/user-card.repository';
 import { UserCard } from 'src/database/entities/users/user_card.entity';
+import { LocationController } from './controllers/location.controller';
+import { LocationService } from './services/locations.service';
+import { LocationRepository } from './repositories/location.repository';
+import { Location } from 'src/database/entities/cards/location.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Card, CardSet, UserCard]), UserModule],
-  controllers: [CardController, CardSetController, UserCardController],
+  imports: [
+    TypeOrmModule.forFeature([Card, CardSet, UserCard, Location]),
+    UserModule,
+  ],
+  controllers: [
+    CardController,
+    CardSetController,
+    UserCardController,
+    LocationController,
+  ],
   providers: [
     CardService,
     CardRepository,
@@ -24,6 +36,8 @@ import { UserCard } from 'src/database/entities/users/user_card.entity';
     CardSetRepository,
     UserCardService,
     UserCardRepository,
+    LocationService,
+    LocationRepository,
   ],
   exports: [CardService],
 })
