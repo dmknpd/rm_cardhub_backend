@@ -96,7 +96,7 @@ export class CardSetService extends AbstractService<
     cardSetId: number,
     cardId: number,
   ): Promise<CardSet> {
-    const cardSet = await this.getById(cardSetId, ['cards']);
+    const cardSet = await this.getCardSetWithCards(cardSetId);
 
     const cardExists = cardSet.cards.some((card) => card.id === cardId);
 

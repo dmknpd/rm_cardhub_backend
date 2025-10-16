@@ -1,5 +1,4 @@
 import { Exclude, Expose, Type } from 'class-transformer';
-import { UserRole } from 'src/database/entities/users/user.entity';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
 import { CardResponseDto } from '../../card/dto/card-response.dto';
 
@@ -8,11 +7,11 @@ export class UserCardResponseDto {
   @Expose()
   id: number;
 
-  @Expose({ groups: [UserRole.ADMIN] })
+  @Expose()
   @Type(() => UserResponseDto)
   user: UserResponseDto;
 
-  @Expose({ groups: [UserRole.ADMIN] })
+  @Expose()
   @Type(() => CardResponseDto)
   card: CardResponseDto;
 

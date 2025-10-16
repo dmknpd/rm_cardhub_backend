@@ -1,4 +1,13 @@
-import { Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
@@ -26,14 +35,14 @@ export class UserCardController {
     const userCardId = await this.userCardService.addCardToUser(userId, cardId);
 
     return {
-      message: `Card ${cardId} added to User ${userId} successfully`,
+      message: `Card added to User successfully`,
       data: transformToDto(UserCardResponseDto, userCardId, role),
     };
   }
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  public async getCards(
+  public async getUserCards(
     @Param('userId') userId: number,
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
@@ -48,7 +57,7 @@ export class UserCardController {
     );
 
     return {
-      message: 'User cards fetched successfully',
+      message: 'User Cards fetched successfully',
       data: transformToDto(UserCardResponseDto, userCards, role),
       pagination: {
         total,
@@ -56,6 +65,19 @@ export class UserCardController {
         totalPages: Math.ceil(total / limit),
         limit,
       },
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Delete(':cardId')
+  public async removeCardFromUser(
+    @Param('userId') userId: number,
+    @Param('cardId') cardId: number,
+  ): Promise<SuccessResponse> {
+    await this.userCardService.removeUserCard(userId, cardId);
+
+    return {
+      message: `Card removed from User successfully`,
     };
   }
 }

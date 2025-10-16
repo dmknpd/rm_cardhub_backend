@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { UserCard } from 'src/database/entities/users/user_card.entity';
@@ -26,6 +30,11 @@ export class UserCardService extends AbstractService<
     const user = await this.userService.getById(userId);
     const card = await this.cardService.getById(cardId);
 
+    const existing = await this.getUserCard(userId, cardId);
+    if (existing) {
+      throw new BadRequestException('User already owns this card');
+    }
+
     const userCard = this.create({
       user,
       card,
@@ -50,7 +59,20 @@ export class UserCardService extends AbstractService<
     return userCardsPaginated;
   }
 
-  // async removeUserCard(userId: number, cardId: number) {
+  async removeUserCard(userId: number, cardId: number): Promise<void> {
+    const userCard = await this.getUserCard(userId, cardId);
 
-  // }
+    if (!userCard) {
+      throw new NotFoundException('User card not found');
+    }
+
+    await this.deleteById(userCard.id);
+  }
+
+  public async getUserCard(
+    userId: number,
+    cardId: number,
+  ): Promise<UserCard | null> {
+    return this.repository.getUserCard(userId, cardId);
+  }
 }
