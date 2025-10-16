@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   ManyToMany,
+  JoinTable,
 } from 'typeorm';
 import { Card } from './card.entity';
 
@@ -28,6 +29,13 @@ export class CardSet {
   // --- Relations ---
 
   //Card
-  @ManyToMany(() => Card, (card) => card.cardSets)
+  @ManyToMany(() => Card, (card) => card.cardSets, {
+    onDelete: 'CASCADE',
+  })
+  @JoinTable({
+    name: 'card_sets_cards',
+    joinColumn: { name: 'card_set_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'card_id', referencedColumnName: 'id' },
+  })
   cards: Card[];
 }

@@ -86,11 +86,6 @@ export class Card {
 
   //CardSet
   @ManyToMany(() => CardSet, (cardSet) => cardSet.cards)
-  @JoinTable({
-    name: 'card_sets_cards',
-    joinColumn: { name: 'card_id', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'card_set_id', referencedColumnName: 'id' },
-  })
   cardSets: CardSet[];
 
   //Location
