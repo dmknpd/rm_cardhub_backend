@@ -55,6 +55,11 @@ export abstract class AbstractService<
     return entity;
   }
 
+  // --- EXISTS ---
+  public async isExists(where: FindOptionsWhere<T>): Promise<boolean> {
+    return this.repository.isExists(where);
+  }
+
   // --- UPDATE ---
   public async update(
     id: T['id'],
