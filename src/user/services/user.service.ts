@@ -23,10 +23,16 @@ export class UserService extends AbstractService<User, UserRepository> {
     email: string,
     password: string,
   ): Promise<User> {
-    const existingUser = await this.getByEmail(email);
+    const existingUser = await this.isExists({ email });
 
     if (existingUser) {
-      throw new AlreadyExistsException('User', 'email');
+      throw new AlreadyExistsException(this.entityName, 'email');
+    }
+
+    const existingLogin = await this.isExists({ login });
+
+    if (existingLogin) {
+      throw new AlreadyExistsException(this.entityName, 'login');
     }
 
     const hashedPassword = await this.hashPassword(password);
@@ -42,12 +48,6 @@ export class UserService extends AbstractService<User, UserRepository> {
     return user;
   }
 
-  public async getByEmail(email: string): Promise<User | null> {
-    const user = await this.repository.findOneByEmail(email);
-
-    return user;
-  }
-
   // --- Update ---
   public async updateUser(
     userId: number,
@@ -59,16 +59,18 @@ export class UserService extends AbstractService<User, UserRepository> {
     const user = await this.getById(userId);
 
     if (email && email !== user.email) {
-      const existingEmail = await this.repository.findOneByEmail(email);
-      if (existingEmail) {
-        throw new AlreadyExistsException('User', 'email');
+      const existingUser = await this.isExists({ email });
+
+      if (existingUser) {
+        throw new AlreadyExistsException(this.entityName, 'email');
       }
     }
 
     if (login && login !== user.login) {
-      const existingLogin = await this.repository.findOne({ login });
+      const existingLogin = await this.isExists({ login });
+
       if (existingLogin) {
-        throw new AlreadyExistsException('User', 'login');
+        throw new AlreadyExistsException(this.entityName, 'login');
       }
     }
 
@@ -77,6 +79,12 @@ export class UserService extends AbstractService<User, UserRepository> {
     }
 
     return this.update(userId, { login, email, password });
+  }
+
+  public async getByEmail(email: string): Promise<User | null> {
+    const user = await this.repository.findOneByEmail(email);
+
+    return user;
   }
 
   public async setRole(userId: number, role: UserRole): Promise<User | null> {
