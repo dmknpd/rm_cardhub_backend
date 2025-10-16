@@ -18,11 +18,8 @@ export class Episode {
   @Column({ type: 'timestamp' })
   air_date: Date;
 
-  @Column({ type: 'varchar', length: 20 })
+  @Column({ type: 'varchar', length: 20, unique: true })
   episode: string;
-
-  @Column({ type: 'text' })
-  url: string;
 
   @CreateDateColumn()
   created_at: Date;

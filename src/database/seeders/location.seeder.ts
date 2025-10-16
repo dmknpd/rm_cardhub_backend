@@ -16,7 +16,7 @@ export default class LocationSeeder extends AbstractApiSeeder<
     entity.name = data.name;
     entity.type = data.type;
     entity.dimension = data.dimension;
-    entity.url = data.url;
+
     return entity;
   }
 }

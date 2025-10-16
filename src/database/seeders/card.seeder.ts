@@ -21,11 +21,11 @@ export default class CardSeeder extends AbstractApiSeeder<RMCharacter, Card> {
 
   protected transformToEntity(character: RMCharacter): Card {
     const location = this.locations.find(
-      (loc) => loc.url === character.location.url,
+      (loc) => loc.name === character.location.name,
     );
 
     const characterEpisodes = this.episodes.filter((ep) =>
-      character.episode.includes(ep.url),
+      character.episode.includes(ep.name),
     );
 
     const card = new Card();
