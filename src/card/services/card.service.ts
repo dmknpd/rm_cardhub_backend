@@ -1,7 +1,7 @@
 import { Card } from 'src/database/entities/cards/card.entity';
 import { CardRepository } from '../repositories/card.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCardDto } from '../dto/card.dto';
 
 @Injectable()
@@ -19,10 +19,13 @@ export class CardService extends AbstractService<Card, CardRepository> {
     return card;
   }
 
-  public async getCardsByIds(
-    ids: Card['id'][],
-    relations?: string[],
-  ): Promise<Card[]> {
-    return this.repository.findCardsById(ids, relations);
+  public async getCardsByIds(ids: Card['id'][]): Promise<Card[]> {
+    const cards = await this.repository.findCardsById(ids);
+
+    if (cards.length !== ids.length) {
+      throw new NotFoundException('Some cards not found');
+    }
+
+    return cards;
   }
 }
