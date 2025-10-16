@@ -80,7 +80,6 @@ export class CardSetService extends AbstractService<
     const cardSet = await this.getCardSetWithCards(cardSetId);
 
     const newCard = await this.cardService.getById(cardId);
-    console.log(newCard);
 
     const exists = cardSet.cards.some((card) => card.id === newCard.id);
 
