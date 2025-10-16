@@ -43,7 +43,7 @@ export class UserService extends AbstractService<User, UserRepository> {
   }
 
   public async getByEmail(email: string): Promise<User | null> {
-    const user = await this.getOne({ email });
+    const user = await this.repository.findOneByEmail(email);
 
     return user;
   }
