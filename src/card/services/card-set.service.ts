@@ -3,8 +3,9 @@ import { Injectable } from '@nestjs/common';
 
 import { CardSetRepository } from '../repositories/card-set.repository';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
-import { CreateCardSetDto } from '../dto/card-set.dto';
+import { CreateCardSetDto, UpdateCardSetDto } from '../dto/card-set.dto';
 import { CardService } from './card.service';
+import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 
 @Injectable()
 export class CardSetService extends AbstractService<
@@ -19,16 +20,55 @@ export class CardSetService extends AbstractService<
   }
 
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {
-    const cards = await this.cardService.getCardsByIds(dto.cards);
+    const { name, bonus_rating, cardsId } = dto;
+
+    const existingCardSet = await this.getOne({ name });
+
+    if (existingCardSet) {
+      throw new AlreadyExistsException('Card Set', 'name');
+    }
+
+    const cards = await this.cardService.getCardsByIds(cardsId);
 
     const cardSet = await this.create({
-      name: dto.name,
-      bonus_rating: dto.bonus_rating,
+      name,
+      bonus_rating,
       cards,
     });
 
     return cardSet;
   }
 
-  //TODO update
+  public async updateCardSet(
+    id: number,
+    dto: UpdateCardSetDto,
+  ): Promise<CardSet> {
+    const { name, bonus_rating, cardsId } = dto;
+
+    const cardSet = await this.getById(id, ['cards']);
+
+    if (name && name !== cardSet.name) {
+      const existing = await this.getOne({ name });
+
+      if (existing) {
+        throw new AlreadyExistsException('Card Set', 'name');
+      }
+      cardSet.name = name;
+    }
+
+    if (cardsId) {
+      const cards = await this.cardService.getCardsByIds(cardsId);
+      cardSet.cards = cards;
+    }
+
+    if (bonus_rating !== undefined) {
+      cardSet.bonus_rating = bonus_rating;
+    }
+
+    return this.repository.save(cardSet);
+  }
+
+  public async getCardSetWithCards(id: number): Promise<CardSet> {
+    return this.getById(id, ['cards']);
+  }
 }

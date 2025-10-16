@@ -1,4 +1,11 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 
 import { CardService } from '../services/card.service';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -6,7 +13,7 @@ import { SuccessResponse } from 'src/common/types/success-response';
 import { CardResponseDto } from '../dto/card-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { CreateCardDto } from '../dto/card.dto';
+import { CreateCardDto, UpdateCardDto } from '../dto/card.dto';
 import { AdminGuard } from 'src/common/guards/admin.guard';
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { Card } from 'src/database/entities/cards/card.entity';
@@ -16,7 +23,6 @@ import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 export class CardController extends AbstractController<
   Card,
   CardService,
-  CreateCardDto,
   CardResponseDto
 > {
   constructor(cardService: CardService) {
@@ -32,8 +38,23 @@ export class CardController extends AbstractController<
     const newCard = await this.service.createCard(dto, currentUser.userId);
 
     return {
-      message: 'Card created successfully',
+      message: `${this.entityName} created successfully`,
       data: transformToDto(CardResponseDto, newCard, currentUser.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id')
+  public async update(
+    @Param('id') id: number,
+    @Body() dto: UpdateCardDto,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardResponseDto>> {
+    const updated = await this.service.update(id, dto);
+
+    return {
+      message: `${this.entityName} updated successfully`,
+      data: transformToDto(this.responseDtoClass, updated, currentUser.role),
     };
   }
 

@@ -1,4 +1,12 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { CardSetService } from '../services/card-set.service';
 
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -7,7 +15,7 @@ import { SuccessResponse } from 'src/common/types/success-response';
 import { CardSetResponseDto } from '../dto/card-set-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { AdminGuard } from 'src/common/guards/admin.guard';
-import { CreateCardSetDto } from '../dto/card-set.dto';
+import { CreateCardSetDto, UpdateCardSetDto } from '../dto/card-set.dto';
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
@@ -16,7 +24,6 @@ import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 export class CardSetController extends AbstractController<
   CardSet,
   CardSetService,
-  CreateCardSetDto,
   CardSetResponseDto
 > {
   constructor(cardSetService: CardSetService) {
@@ -32,8 +39,41 @@ export class CardSetController extends AbstractController<
     const newCardSet = await this.service.createCardSet(dto);
 
     return {
-      message: 'Card Set created successfully',
+      message: `${this.entityName} created successfully`,
       data: transformToDto(CardSetResponseDto, newCardSet, tokenData.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id')
+  public async update(
+    @Param('id') id: number,
+    @Body() dto: UpdateCardSetDto,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardSetResponseDto>> {
+    const updated = await this.service.updateCardSet(id, dto);
+
+    return {
+      message: `${this.entityName} updated successfully`,
+      data: transformToDto(this.responseDtoClass, updated, currentUser.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/cards')
+  public async getById(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardSetResponseDto>> {
+    const cardSetWithCards = await this.service.getCardSetWithCards(id);
+
+    return {
+      message: `${this.entityName} with Cards fetched successfully`,
+      data: transformToDto(
+        this.responseDtoClass,
+        cardSetWithCards,
+        currentUser.role,
+      ),
     };
   }
 }

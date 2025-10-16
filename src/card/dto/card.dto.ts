@@ -1,3 +1,4 @@
+import { PartialType } from '@nestjs/mapped-types';
 import {
   MaxLength,
   IsOptional,
@@ -31,3 +32,5 @@ export class CreateCardDto {
   })
   rarity?: CardRarity;
 }
+
+export class UpdateCardDto extends PartialType(CreateCardDto) {}
