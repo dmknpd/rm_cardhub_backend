@@ -17,4 +17,8 @@ export class AuctionRepository extends AbstractRepository<Auction> {
   public async findByIdWithUserCard(id: number): Promise<Auction | null> {
     return this.repository.findOne({ where: { id }, relations: ['userCard'] });
   }
+
+  public async endAuction(id: number): Promise<Auction | null> {
+    return this.update(id, { active: false });
+  }
 }

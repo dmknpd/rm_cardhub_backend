@@ -52,4 +52,10 @@ export class AuctionService extends AbstractService<
   public async getById(id: number): Promise<Auction> {
     return super.getById(id, ['userCard']);
   }
+
+  public async endAuction(id: number): Promise<Auction | null> {
+    await super.getById(id);
+
+    return this.repository.endAuction(id);
+  }
 }
