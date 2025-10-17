@@ -49,7 +49,9 @@ export abstract class AbstractApiSeeder<
         entities.push(this.transformToEntity(item));
       }
 
-      await this.repository.insert(entities);
+      for (const entity of entities) {
+        await this.repository.save(entity);
+      }
     } catch (error) {
       if (axios.isAxiosError(error)) {
         console.error(

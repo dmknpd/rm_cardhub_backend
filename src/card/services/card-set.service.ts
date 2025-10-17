@@ -1,9 +1,16 @@
 import { AbstractService } from 'src/common/services/abstract.service';
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { CardSetRepository } from '../repositories/card-set.repository';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
-import { CreateCardSetDto, UpdateCardSetDto } from '../dto/card-set.dto';
+import {
+  CreateCardSetDto,
+  UpdateCardSetDto,
+} from '../dto/card-set/card-set.dto';
 import { CardService } from './card.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 
@@ -22,7 +29,7 @@ export class CardSetService extends AbstractService<
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {
     const { name, bonus_rating, cardsId } = dto;
 
-    const existingCardSet = await this.getOne({ name });
+    const existingCardSet = await this.isExists({ name });
 
     if (existingCardSet) {
       throw new AlreadyExistsException('Card Set', 'name');
@@ -48,7 +55,7 @@ export class CardSetService extends AbstractService<
     const cardSet = await this.getById(id, ['cards']);
 
     if (name && name !== cardSet.name) {
-      const existing = await this.getOne({ name });
+      const existing = await this.isExists({ name });
 
       if (existing) {
         throw new AlreadyExistsException('Card Set', 'name');
@@ -64,6 +71,44 @@ export class CardSetService extends AbstractService<
     if (bonus_rating !== undefined) {
       cardSet.bonus_rating = bonus_rating;
     }
+
+    return this.repository.save(cardSet);
+  }
+
+  // --- Cards ---
+  public async addCardToSet(
+    cardSetId: number,
+    cardId: number,
+  ): Promise<CardSet> {
+    const cardSet = await this.getCardSetWithCards(cardSetId);
+
+    const newCard = await this.cardService.getById(cardId);
+
+    const exists = cardSet.cards.some((card) => card.id === newCard.id);
+
+    if (exists) {
+      throw new BadRequestException('Card is already in this Card Set');
+    }
+
+    cardSet.cards.push(newCard);
+
+    return this.repository.save(cardSet);
+  }
+
+  public async removeCardFromSet(
+    cardSetId: number,
+    cardId: number,
+  ): Promise<CardSet> {
+    const cardSet = await this.getCardSetWithCards(cardSetId);
+
+    const cardExists = cardSet.cards.some((card) => card.id === cardId);
+
+    if (!cardExists) {
+      throw new NotFoundException(
+        `Card with id ${cardId} not found in this Card Set`,
+      );
+    }
+    cardSet.cards = cardSet.cards.filter((card) => card.id !== cardId);
 
     return this.repository.save(cardSet);
   }

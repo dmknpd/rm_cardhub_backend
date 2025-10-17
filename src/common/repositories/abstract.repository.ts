@@ -56,6 +56,10 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     return this.repository.findOne({ where: { id }, relations });
   }
 
+  public async isExists(where: FindOptionsWhere<T>): Promise<boolean> {
+    return await this.repository.existsBy(where);
+  }
+
   // --- UPDATE ---
   public async update(
     id: T['id'],

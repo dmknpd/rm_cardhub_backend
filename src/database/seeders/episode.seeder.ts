@@ -16,7 +16,7 @@ export default class EpisodeSeeder extends AbstractApiSeeder<
     entity.name = data.name;
     entity.air_date = new Date(data.air_date);
     entity.episode = data.episode;
-    entity.url = data.url;
+
     return entity;
   }
 }

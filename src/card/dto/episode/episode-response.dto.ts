@@ -1,8 +1,8 @@
 import { Exclude, Expose, Type } from 'class-transformer';
-import { CardResponseDto } from './card-response.dto';
+import { CardResponseDto } from '../card/card-response.dto';
 
 @Exclude()
-export class CardSetResponseDto {
+export class EpisodeResponseDto {
   @Expose()
   id: number;
 
@@ -10,7 +10,10 @@ export class CardSetResponseDto {
   name: string;
 
   @Expose()
-  bonus_rating: number;
+  aid_date: Date;
+
+  @Expose()
+  episode: string;
 
   @Expose()
   created_at: Date;

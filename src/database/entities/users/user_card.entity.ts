@@ -26,7 +26,9 @@ export class UserCard {
   user: User;
 
   //Card
-  @ManyToOne(() => Card, (card) => card.userCards)
+  @ManyToOne(() => Card, (card) => card.userCards, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'card_id' })
   card: Card;
 

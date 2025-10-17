@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -12,10 +13,13 @@ import { CardSetService } from '../services/card-set.service';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { SuccessResponse } from 'src/common/types/success-response';
-import { CardSetResponseDto } from '../dto/card-set-response.dto';
+import { CardSetResponseDto } from '../dto/card-set/card-set-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { AdminGuard } from 'src/common/guards/admin.guard';
-import { CreateCardSetDto, UpdateCardSetDto } from '../dto/card-set.dto';
+import {
+  CreateCardSetDto,
+  UpdateCardSetDto,
+} from '../dto/card-set/card-set.dto';
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
@@ -59,9 +63,40 @@ export class CardSetController extends AbstractController<
     };
   }
 
+  // --- Cards ---
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Post(':id/cards/:cardId')
+  public async addCardToSet(
+    @Param('id') id: number,
+    @Param('cardId') cardId: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardSetResponseDto>> {
+    const updatedSet = await this.service.addCardToSet(id, cardId);
+
+    return {
+      message: `Card added to ${this.entityName} successfully`,
+      data: transformToDto(this.responseDtoClass, updatedSet, currentUser.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Delete(':id/cards/:cardId')
+  public async removeCardFromSet(
+    @Param('id') id: number,
+    @Param('cardId') cardId: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardSetResponseDto>> {
+    const updatedSet = await this.service.removeCardFromSet(id, cardId);
+
+    return {
+      message: `Card removed from ${this.entityName} successfully`,
+      data: transformToDto(this.responseDtoClass, updatedSet, currentUser.role),
+    };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get(':id/cards')
-  public async getById(
+  public async getCards(
     @Param('id') id: number,
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<CardSetResponseDto>> {

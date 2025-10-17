@@ -20,12 +20,16 @@ export default class CardSeeder extends AbstractApiSeeder<RMCharacter, Card> {
   }
 
   protected transformToEntity(character: RMCharacter): Card {
-    const location = this.locations.find(
-      (loc) => loc.url === character.location.url,
+    const locationId = this.extractIdFromUrl(character.location.url);
+
+    const location = this.locations.find((loc) => loc.id === locationId);
+
+    const episodeIds = character.episode.map((epUrl) =>
+      this.extractIdFromUrl(epUrl),
     );
 
     const characterEpisodes = this.episodes.filter((ep) =>
-      character.episode.includes(ep.url),
+      episodeIds.includes(ep.id),
     );
 
     const card = new Card();
@@ -49,5 +53,13 @@ export default class CardSeeder extends AbstractApiSeeder<RMCharacter, Card> {
       CardRarity.LEGENDARY,
     ];
     return rarities[Math.floor(Math.random() * rarities.length)];
+  }
+
+  private extractIdFromUrl(url: string): number | null {
+    if (!url) {
+      return null;
+    }
+    const match = url.match(/\/(\d+)$/);
+    return match ? Number(match[1]) : null;
   }
 }
