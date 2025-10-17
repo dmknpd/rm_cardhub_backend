@@ -43,4 +43,17 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
       ['card'],
     );
   }
+
+  public async getUserCardWithAuction(
+    userId: number,
+    userCardId: number,
+  ): Promise<UserCard | null> {
+    return this.findOne(
+      {
+        user: { id: userId },
+        id: userCardId,
+      },
+      ['card', 'auction'],
+    );
+  }
 }

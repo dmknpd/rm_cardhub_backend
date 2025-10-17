@@ -75,4 +75,20 @@ export class UserCardService extends AbstractService<
   ): Promise<UserCard | null> {
     return this.repository.getUserCard(userId, cardId);
   }
+
+  public async getUserCardWithAuction(
+    userId: number,
+    cardId: number,
+  ): Promise<UserCard | null> {
+    const userCard = await this.repository.getUserCardWithAuction(
+      userId,
+      cardId,
+    );
+
+    if (!userCard) {
+      throw new NotFoundException('User card not found');
+    }
+
+    return userCard;
+  }
 }
