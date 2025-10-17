@@ -12,7 +12,7 @@ import { AbstractController } from 'src/common/controller/abstract.controller';
 
 import { Location } from 'src/database/entities/cards/location.entity';
 import { LocationService } from '../services/locations.service';
-import { LocationResponseDto } from '../dto/location/locations-respinse.dto';
+import { LocationResponseDto } from '../dto/location/locations-response.dto';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { AdminGuard } from 'src/common/guards/admin.guard';
 import {
