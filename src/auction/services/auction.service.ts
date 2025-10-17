@@ -24,7 +24,7 @@ export class AuctionService extends AbstractService<
   ): Promise<Auction> {
     const { userCardId } = dto;
 
-    const userCard = await this.userCardService.getUserCardWithAuction(
+    const userCard = await this.userCardService.getByUserCardIdWithAuction(
       userId,
       userCardId,
     );

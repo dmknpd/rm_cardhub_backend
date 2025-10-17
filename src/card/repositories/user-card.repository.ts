@@ -14,7 +14,7 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     super(repository);
   }
 
-  public async getUsersCardsPaginated(
+  public async findUsersCardsPaginated(
     userId: number,
     skip: number,
     take: number,
@@ -27,11 +27,7 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     });
   }
 
-  public async getUsersCards(id: number): Promise<UserCard[]> {
-    return this.findAll({ user: { id } }, ['card']);
-  }
-
-  public async getUserCard(
+  public async findByUserAndCard(
     userId: number,
     cardId: number,
   ): Promise<UserCard | null> {
@@ -44,7 +40,7 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     );
   }
 
-  public async getUserCardWithAuction(
+  public async findByUserCardIdWithAuction(
     userId: number,
     userCardId: number,
   ): Promise<UserCard | null> {
@@ -55,5 +51,12 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
       },
       ['card', 'auction'],
     );
+  }
+
+  public async existsByUserAndCard(
+    userId: number,
+    cardId: number,
+  ): Promise<boolean> {
+    return this.isExists({ user: { id: userId }, card: { id: cardId } });
   }
 }
