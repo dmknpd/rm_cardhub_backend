@@ -35,9 +35,12 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     userId: number,
     cardId: number,
   ): Promise<UserCard | null> {
-    return this.findOne({
-      user: { id: userId },
-      card: { id: cardId },
-    });
+    return this.findOne(
+      {
+        user: { id: userId },
+        card: { id: cardId },
+      },
+      ['card'],
+    );
   }
 }
