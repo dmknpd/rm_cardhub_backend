@@ -45,12 +45,12 @@ export class Auction {
   // --- Relations ---
 
   //User
-  @ManyToOne(() => User, (user) => user.auctions)
+  @ManyToOne(() => User, (user) => user.auctions, { nullable: false })
   @JoinColumn({ name: 'created_by' })
   createdBy: User;
 
   //Card
-  @OneToOne(() => UserCard, (userCard) => userCard.auction)
+  @OneToOne(() => UserCard, (userCard) => userCard.auction, { nullable: false })
   @JoinColumn({ name: 'card_id' })
   userCard: UserCard;
 

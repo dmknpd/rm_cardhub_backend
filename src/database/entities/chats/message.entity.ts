@@ -19,12 +19,12 @@ export class Message {
   // --- Relations ---
 
   //User
-  @ManyToOne(() => User, (user) => user.messages)
+  @ManyToOne(() => User, (user) => user.messages, { nullable: false })
   @JoinColumn({ name: 'sender_id' })
   sender: User;
 
   //Chat
-  @ManyToOne(() => Chat, (chat) => chat.messages)
+  @ManyToOne(() => Chat, (chat) => chat.messages, { nullable: false })
   @JoinColumn({ name: 'chat_id' })
   chat: Chat;
 }

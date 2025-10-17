@@ -21,12 +21,13 @@ export class UserCard {
   // --- Relations ---
 
   //User
-  @ManyToOne(() => User, (user) => user.userCards)
+  @ManyToOne(() => User, (user) => user.userCards, { nullable: false })
   @JoinColumn({ name: 'user_id' })
   user: User;
 
   //Card
   @ManyToOne(() => Card, (card) => card.userCards, {
+    nullable: false,
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'card_id' })

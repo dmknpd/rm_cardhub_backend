@@ -23,12 +23,12 @@ export class Bid {
   // --- Relations ---
 
   //User
-  @ManyToOne(() => User, (user) => user.bids)
+  @ManyToOne(() => User, (user) => user.bids, { nullable: false })
   @JoinColumn({ name: 'user_id' })
   user: User;
 
   //Auction
-  @ManyToOne(() => Auction, (auction) => auction.bids)
+  @ManyToOne(() => Auction, (auction) => auction.bids, { nullable: false })
   @JoinColumn({ name: 'auction_id' })
   auction: Auction;
 }
