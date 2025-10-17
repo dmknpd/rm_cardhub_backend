@@ -1,5 +1,5 @@
 import { Exclude, Expose, Type } from 'class-transformer';
-import { UserCardDto } from 'src/card/dto/user-card/user-card.dto';
+import { UserCardResponseDto } from 'src/card/dto/user-card/user-card-response.dto';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
 
 @Exclude()
@@ -33,6 +33,6 @@ export class AuctionResponseDto {
   createdBy?: UserResponseDto;
 
   @Expose()
-  @Type(() => UserCardDto)
-  userCard?: UserCardDto;
+  @Type(() => UserCardResponseDto)
+  userCard?: UserCardResponseDto;
 }

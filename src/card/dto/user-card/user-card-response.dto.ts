@@ -10,15 +10,15 @@ export class UserCardResponseDto {
 
   @Expose()
   @Type(() => UserResponseDto)
-  user: UserResponseDto;
+  user?: UserResponseDto;
 
   @Expose()
   @Type(() => CardResponseDto)
-  card: CardResponseDto;
+  card?: CardResponseDto;
 
   @Expose()
   @Type(() => AuctionResponseDto)
-  auction: AuctionResponseDto;
+  auction?: AuctionResponseDto;
 
   @Expose()
   obtained_at: Date;
