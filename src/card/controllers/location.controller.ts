@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   Patch,
   Post,
@@ -40,7 +41,7 @@ export class LocationController extends AbstractController<
 
     return {
       message: `${this.entityName} created successfully`,
-      data: transformToDto(LocationResponseDto, newLocation, tokenData.role),
+      data: transformToDto(this.responseDtoClass, newLocation, tokenData.role),
     };
   }
 
@@ -56,6 +57,24 @@ export class LocationController extends AbstractController<
     return {
       message: `${this.entityName} updated successfully`,
       data: transformToDto(this.responseDtoClass, updated, currentUser.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/cards')
+  public async getCards(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<LocationResponseDto>> {
+    const locationWithCards = await this.service.getLocationWithCards(id);
+
+    return {
+      message: `${this.entityName} with Cards fetched successfully`,
+      data: transformToDto(
+        this.responseDtoClass,
+        locationWithCards,
+        currentUser.role,
+      ),
     };
   }
 }

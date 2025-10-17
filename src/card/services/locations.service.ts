@@ -51,4 +51,8 @@ export class LocationService extends AbstractService<
 
     return this.update(id, dto);
   }
+
+  public async getLocationWithCards(id: number): Promise<Location> {
+    return this.getById(id, ['cards']);
+  }
 }
