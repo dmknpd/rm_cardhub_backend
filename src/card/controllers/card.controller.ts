@@ -11,10 +11,10 @@ import {
 import { CardService } from '../services/card.service';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { SuccessResponse } from 'src/common/types/success-response';
-import { CardResponseDto } from '../dto/card-response.dto';
+import { CardResponseDto } from '../dto/card/card-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { CreateCardDto, UpdateCardDto } from '../dto/card.dto';
+import { CreateCardDto, UpdateCardDto } from '../dto/card/card.dto';
 import { AdminGuard } from 'src/common/guards/admin.guard';
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { Card } from 'src/database/entities/cards/card.entity';

@@ -17,8 +17,8 @@ import { SuccessResponse } from 'src/common/types/success-response';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { Episode } from 'src/database/entities/cards/episode.entity';
 import { EpisodeService } from '../services/episode.service';
-import { EpisodeResponseDto } from '../dto/episode-response.dto';
-import { CreateEpisodeDto, UpdateEpisodeDto } from '../dto/episode.dto';
+import { EpisodeResponseDto } from '../dto/episode/episode-response.dto';
+import { CreateEpisodeDto, UpdateEpisodeDto } from '../dto/episode/episode.dto';
 
 @Controller('episodes')
 export class EpisodeController extends AbstractController<

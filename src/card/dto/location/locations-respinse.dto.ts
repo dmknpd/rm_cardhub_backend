@@ -1,5 +1,5 @@
 import { Exclude, Expose, Type } from 'class-transformer';
-import { CardResponseDto } from './card-response.dto';
+import { CardResponseDto } from '../card/card-response.dto';
 
 @Exclude()
 export class LocationResponseDto {

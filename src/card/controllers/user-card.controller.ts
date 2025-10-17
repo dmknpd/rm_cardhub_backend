@@ -19,7 +19,7 @@ import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { AdminGuard } from 'src/common/guards/admin.guard';
 import { UserCardService } from '../services/user-card.service';
 import { UserRole } from 'src/database/entities/users/user.entity';
-import { UserCardResponseDto } from '../dto/user-card-response.dto';
+import { UserCardResponseDto } from '../dto/user-card/user-card-response.dto';
 
 @Controller('users/:userId/cards')
 export class UserCardController {

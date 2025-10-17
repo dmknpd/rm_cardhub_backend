@@ -2,7 +2,7 @@ import { Card } from 'src/database/entities/cards/card.entity';
 import { CardRepository } from '../repositories/card.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateCardDto } from '../dto/card.dto';
+import { CreateCardDto } from '../dto/card/card.dto';
 
 @Injectable()
 export class CardService extends AbstractService<Card, CardRepository> {

@@ -12,10 +12,13 @@ import { AbstractController } from 'src/common/controller/abstract.controller';
 
 import { Location } from 'src/database/entities/cards/location.entity';
 import { LocationService } from '../services/locations.service';
-import { LocationResponseDto } from '../dto/locations-respinse.dto';
+import { LocationResponseDto } from '../dto/location/locations-respinse.dto';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { AdminGuard } from 'src/common/guards/admin.guard';
-import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
+import {
+  CreateLocationDto,
+  UpdateLocationDto,
+} from '../dto/location/location.dto';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 import { SuccessResponse } from 'src/common/types/success-response';

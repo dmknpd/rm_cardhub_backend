@@ -4,7 +4,7 @@ import { AbstractService } from 'src/common/services/abstract.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 import { Episode } from 'src/database/entities/cards/episode.entity';
 import { EpisodeRepository } from '../repositories/episode.repository';
-import { CreateEpisodeDto, UpdateEpisodeDto } from '../dto/episode.dto';
+import { CreateEpisodeDto, UpdateEpisodeDto } from '../dto/episode/episode.dto';
 
 @Injectable()
 export class EpisodeService extends AbstractService<

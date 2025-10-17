@@ -7,7 +7,10 @@ import {
 
 import { CardSetRepository } from '../repositories/card-set.repository';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
-import { CreateCardSetDto, UpdateCardSetDto } from '../dto/card-set.dto';
+import {
+  CreateCardSetDto,
+  UpdateCardSetDto,
+} from '../dto/card-set/card-set.dto';
 import { CardService } from './card.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 

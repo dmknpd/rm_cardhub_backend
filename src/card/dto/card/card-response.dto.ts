@@ -5,8 +5,8 @@ import {
 } from 'src/database/entities/cards/card.entity';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
-import { LocationResponseDto } from './locations-respinse.dto';
-import { EpisodeResponseDto } from './episode-response.dto';
+import { LocationResponseDto } from '../location/locations-respinse.dto';
+import { EpisodeResponseDto } from '../episode/episode-response.dto';
 
 @Exclude()
 export class CardResponseDto {

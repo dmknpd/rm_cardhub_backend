@@ -3,7 +3,10 @@ import { Injectable } from '@nestjs/common';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Location } from 'src/database/entities/cards/location.entity';
 import { LocationRepository } from '../repositories/location.repository';
-import { CreateLocationDto, UpdateLocationDto } from '../dto/location.dto';
+import {
+  CreateLocationDto,
+  UpdateLocationDto,
+} from '../dto/location/location.dto';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 
 @Injectable()

@@ -13,10 +13,13 @@ import { CardSetService } from '../services/card-set.service';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { SuccessResponse } from 'src/common/types/success-response';
-import { CardSetResponseDto } from '../dto/card-set-response.dto';
+import { CardSetResponseDto } from '../dto/card-set/card-set-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { AdminGuard } from 'src/common/guards/admin.guard';
-import { CreateCardSetDto, UpdateCardSetDto } from '../dto/card-set.dto';
+import {
+  CreateCardSetDto,
+  UpdateCardSetDto,
+} from '../dto/card-set/card-set.dto';
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
