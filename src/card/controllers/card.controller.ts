@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   Patch,
   Post,
@@ -58,19 +59,17 @@ export class CardController extends AbstractController<
     };
   }
 
-  // //TODO: add relations
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/details')
+  public async getCardDetails(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardResponseDto>> {
+    const cardWithDetails = await this.service.getCardWithDetails(id);
 
-  // @UseGuards(JwtAuthGuard)
-  // @Get(':id')
-  // public async getCardDetails(
-  //   @Param('id', ParseIntPipe) id: number,
-  //   @CurrentUser() currentUser: DecodedTokenData,
-  // ): Promise<SuccessResponse<CardResponseDto>> {
-  //   const card = await this.cardService.getById(id);
-
-  //   return {
-  //     message: 'Card details fetched successfully',
-  //     data: transformToDto(CardResponseDto, card, currentUser.role),
-  //   };
-  // }
+    return {
+      message: `${this.entityName} details fetched successfully`,
+      data: transformToDto(CardResponseDto, cardWithDetails, currentUser.role),
+    };
+  }
 }

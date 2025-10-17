@@ -5,6 +5,8 @@ import {
 } from 'src/database/entities/cards/card.entity';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
+import { LocationResponseDto } from './locations-respinse.dto';
+import { EpisodeResponseDto } from './episode-response.dto';
 
 @Exclude()
 export class CardResponseDto {
@@ -36,5 +38,11 @@ export class CardResponseDto {
   @Type(() => UserResponseDto)
   createdBy?: UserResponseDto;
 
-  //TODO: add relations
+  @Expose()
+  @Type(() => LocationResponseDto)
+  location?: LocationResponseDto;
+
+  @Expose()
+  @Type(() => EpisodeResponseDto)
+  episodes?: EpisodeResponseDto;
 }
