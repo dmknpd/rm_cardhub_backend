@@ -46,7 +46,7 @@ export class UserCardController {
     @Param('userId') userId: number,
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
-    @Query('limit') limit: number = 10,
+    @Query('limit') limit: number = 20,
   ): Promise<PaginatedSuccessResponse<UserCardResponseDto>> {
     const skip = (page - 1) * limit;
 
