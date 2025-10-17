@@ -14,14 +14,7 @@ export class AuctionRepository extends AbstractRepository<Auction> {
     super(repository);
   }
 
-  public async findAllWithUserCardAndCount(
-    skip: number,
-    take: number,
-  ): Promise<[Auction[], number]> {
-    return this.repository.findAndCount({
-      skip,
-      take,
-      relations: ['userCard'],
-    });
+  public async findByIdWithUserCard(id: number): Promise<Auction | null> {
+    return this.repository.findOne({ where: { id }, relations: ['userCard'] });
   }
 }
