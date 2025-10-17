@@ -18,10 +18,10 @@ export class CreateCardSetDto {
   @IsInt({ message: 'Bonus Rating must be an integer' })
   bonus_rating: number;
 
-  @IsNotEmpty({ message: 'Card IDs is required' })
-  @IsArray({ message: 'Card IDs must be an array' })
-  @ArrayMinSize(1, { message: 'At least one card ID is required' })
-  @IsInt({ each: true, message: 'Each card ID must be an integer' })
+  @IsNotEmpty({ message: 'Card ids is required' })
+  @IsArray({ message: 'Card ids must be an array' })
+  @ArrayMinSize(1, { message: 'At least one card id is required' })
+  @IsInt({ each: true, message: 'Each card id must be an integer' })
   cardsId: number[];
 }
 
