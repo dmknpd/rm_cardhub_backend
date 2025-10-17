@@ -17,10 +17,14 @@ import { LocationController } from './controllers/location.controller';
 import { LocationService } from './services/locations.service';
 import { LocationRepository } from './repositories/location.repository';
 import { Location } from 'src/database/entities/cards/location.entity';
+import { Episode } from 'src/database/entities/cards/episode.entity';
+import { EpisodeController } from './controllers/episode.controller';
+import { EpisodeService } from './services/episode.service';
+import { EpisodeRepository } from './repositories/episode.repository';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Card, CardSet, UserCard, Location]),
+    TypeOrmModule.forFeature([Card, CardSet, UserCard, Location, Episode]),
     UserModule,
   ],
   controllers: [
@@ -28,6 +32,7 @@ import { Location } from 'src/database/entities/cards/location.entity';
     CardSetController,
     UserCardController,
     LocationController,
+    EpisodeController,
   ],
   providers: [
     CardService,
@@ -38,6 +43,8 @@ import { Location } from 'src/database/entities/cards/location.entity';
     UserCardRepository,
     LocationService,
     LocationRepository,
+    EpisodeService,
+    EpisodeRepository,
   ],
   exports: [CardService],
 })
