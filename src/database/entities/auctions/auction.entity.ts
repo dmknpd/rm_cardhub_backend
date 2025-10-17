@@ -51,7 +51,7 @@ export class Auction {
 
   //Card
   @OneToOne(() => UserCard, (userCard) => userCard.auction, { nullable: false })
-  @JoinColumn({ name: 'card_id' })
+  @JoinColumn({ name: 'user_card_id' })
   userCard: UserCard;
 
   //Bid
