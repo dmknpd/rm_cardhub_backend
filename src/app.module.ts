@@ -6,10 +6,14 @@ import { UserModule } from './user/user.module';
 import { AuthModule } from './user/auth/auth.module';
 import { CardModule } from './card/card.module';
 import { AuctionModule } from './auction/auction.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
+    EventEmitterModule.forRoot(),
     DatabaseModule,
     CommonModule,
     UserModule,
