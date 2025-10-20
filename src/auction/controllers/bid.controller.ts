@@ -11,7 +11,7 @@ import { BidService } from '../services/bid.service';
 import { BidResponseDto } from '../dto/bid-response.dto';
 import { CreateBidDto } from '../dto/bid.dto';
 
-@Controller('auctions/:aucId/bids')
+@Controller('auctions/:auctionId/bids')
 export class BidController extends AbstractController<
   Bid,
   BidService,
@@ -24,11 +24,15 @@ export class BidController extends AbstractController<
   @UseGuards(JwtAuthGuard)
   @Post()
   public async create(
-    @Param('aucId') aucId: number,
+    @Param('auctionId') auctionId: number,
     @Body() dto: CreateBidDto,
     @CurrentUser() tokenData: DecodedTokenData,
   ): Promise<SuccessResponse<BidResponseDto>> {
-    const newBid = await this.service.createBid(dto, aucId, tokenData.userId);
+    const newBid = await this.service.createBid(
+      dto,
+      auctionId,
+      tokenData.userId,
+    );
 
     return {
       message: `${this.entityName} created successfully`,

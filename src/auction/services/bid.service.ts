@@ -15,19 +15,20 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     super(bidRepository, 'Bid');
   }
 
+  //TODO: ADD USER COINS BALANCE FUNCTIONALITY
   public async createBid(
     dto: CreateBidDto,
-    aucId: number,
+    auctionId: number,
     userId: number,
   ): Promise<Bid> {
     const { amount } = dto;
-    const auction = await this.auctionService.getActiveAuctionById(aucId);
+    const auction = await this.auctionService.getActiveAuctionById(auctionId);
 
     if (auction.createdBy.id === userId) {
       throw new BadRequestException('You cannot bid on your own auction.');
     }
 
-    const highestBid = await this.getHighestBid(aucId);
+    const highestBid = await this.getHighestBid(auctionId);
     const currentPrice = highestBid ? highestBid.amount : auction.start_price;
     const minNextBid = currentPrice + auction.min_bid_step;
 
@@ -37,10 +38,18 @@ export class BidService extends AbstractService<Bid, BidRepository> {
       );
     }
 
+    if (auction.max_bid && amount > auction.max_bid) {
+      throw new BadRequestException(
+        `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
+      );
+    }
+
+    //TODO anti snipe system
+
     const newBid = await this.create({
       amount: dto.amount,
       user: { id: userId },
-      auction: { id: aucId },
+      auction: { id: auctionId },
     });
 
     return newBid;
