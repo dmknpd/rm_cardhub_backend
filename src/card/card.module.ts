@@ -46,6 +46,6 @@ import { EpisodeRepository } from './repositories/episode.repository';
     EpisodeService,
     EpisodeRepository,
   ],
-  exports: [CardService],
+  exports: [CardService, UserCardService],
 })
 export class CardModule {}

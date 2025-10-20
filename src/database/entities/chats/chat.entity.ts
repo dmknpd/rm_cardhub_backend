@@ -23,7 +23,7 @@ export class Chat {
   // --- Relations ---
 
   //User
-  @ManyToMany(() => User, (user) => user.chats)
+  @ManyToMany(() => User, (user) => user.chats, { nullable: false })
   users: User[];
 
   //Message

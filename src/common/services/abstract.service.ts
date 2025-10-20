@@ -76,10 +76,22 @@ export abstract class AbstractService<
 
   // --- DELETE ---
   public async delete(where: FindOptionsWhere<T>): Promise<void> {
+    const exists = await this.isExists(where);
+
+    if (!exists) {
+      throw new NotFoundException(`${this.entityName} not found`);
+    }
+
     await this.repository.delete(where);
   }
 
   public async deleteById(id: T['id']): Promise<void> {
+    const exists = await this.isExists({ id });
+
+    if (!exists) {
+      throw new NotFoundException(`${this.entityName} with id ${id} not found`);
+    }
+
     await this.repository.delete(id);
   }
 }

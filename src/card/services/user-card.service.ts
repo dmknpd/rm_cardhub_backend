@@ -30,7 +30,8 @@ export class UserCardService extends AbstractService<
     const user = await this.userService.getById(userId);
     const card = await this.cardService.getById(cardId);
 
-    const existing = await this.getUserCard(userId, cardId);
+    const existing = await this.userHasCard(userId, cardId);
+
     if (existing) {
       throw new BadRequestException('User already owns this card');
     }
@@ -50,7 +51,7 @@ export class UserCardService extends AbstractService<
   ): Promise<[UserCard[], number]> {
     await this.userService.getById(userId);
 
-    const userCardsPaginated = await this.repository.getUsersCardsPaginated(
+    const userCardsPaginated = await this.repository.findUsersCardsPaginated(
       userId,
       skip,
       take,
@@ -60,19 +61,41 @@ export class UserCardService extends AbstractService<
   }
 
   async removeUserCard(userId: number, cardId: number): Promise<void> {
-    const userCard = await this.getUserCard(userId, cardId);
+    const userCard = await this.getByUserAndCard(userId, cardId);
+
+    await this.deleteById(userCard.id);
+  }
+
+  public async getByUserAndCard(
+    userId: number,
+    cardId: number,
+  ): Promise<UserCard> {
+    const userCard = await this.repository.findByUserAndCard(userId, cardId);
 
     if (!userCard) {
       throw new NotFoundException('User card not found');
     }
 
-    await this.deleteById(userCard.id);
+    return userCard;
   }
 
-  public async getUserCard(
+  public async getByUserCardIdWithAuction(
     userId: number,
     cardId: number,
-  ): Promise<UserCard | null> {
-    return this.repository.getUserCard(userId, cardId);
+  ): Promise<UserCard> {
+    const userCard = await this.repository.findByUserCardIdWithAuction(
+      userId,
+      cardId,
+    );
+
+    if (!userCard) {
+      throw new NotFoundException('User card not found');
+    }
+
+    return userCard;
+  }
+
+  public async userHasCard(userId: number, cardId: number): Promise<boolean> {
+    return this.repository.existsByUserAndCard(userId, cardId);
   }
 }

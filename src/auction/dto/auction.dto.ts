@@ -1,0 +1,25 @@
+import { IsNotEmpty, IsOptional, Min } from 'class-validator';
+
+export class CreateAuctionDto {
+  @IsNotEmpty({ message: 'Start price is required' })
+  @Min(1, { message: 'Start price must be at least 1' })
+  start_price: number;
+
+  @IsNotEmpty({ message: 'Min bid step is required' })
+  @Min(1, { message: 'Min bid step must be at least 1' })
+  min_bid_step: number;
+
+  @IsOptional()
+  @Min(1, { message: 'Max bid must be at least 1' })
+  max_bid?: number;
+
+  @IsOptional()
+  @Min(1, { message: 'Duration must be at least 1 second' })
+  duration_seconds?: number;
+
+  @IsOptional()
+  extension_seconds?: number;
+
+  @IsNotEmpty({ message: 'User Card id is required' })
+  userCardId: number;
+}

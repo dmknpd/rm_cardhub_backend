@@ -20,6 +20,7 @@ import { AdminGuard } from 'src/common/guards/admin.guard';
 import { UserCardService } from '../services/user-card.service';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { UserCardResponseDto } from '../dto/user-card/user-card-response.dto';
+import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 
 @Controller('users/:userId/cards')
 export class UserCardController {
@@ -65,6 +66,21 @@ export class UserCardController {
         totalPages: Math.ceil(total / limit),
         limit,
       },
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  public async getUserCardById(
+    @Param('userId') userId: number,
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<UserCardResponseDto>> {
+    const userCard = await this.userCardService.getByUserAndCard(userId, id);
+
+    return {
+      message: `User Card fetched successfully`,
+      data: transformToDto(UserCardResponseDto, userCard, currentUser.role),
     };
   }
 

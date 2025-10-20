@@ -30,6 +30,7 @@ export class CardSet {
 
   //Card
   @ManyToMany(() => Card, (card) => card.cardSets, {
+    nullable: false,
     onDelete: 'CASCADE',
   })
   @JoinTable({
