@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
@@ -46,16 +50,33 @@ export class AuctionService extends AbstractService<
     skip: number,
     take: number,
   ): Promise<[Auction[], number]> {
-    return super.getAllPaginated(skip, take, ['userCard']);
+    return super.getAllPaginated(skip, take, ['userCard', 'userCard.card']);
   }
 
   public async getById(id: number): Promise<Auction> {
-    return super.getById(id, ['userCard']);
+    return super.getById(id, [
+      'userCard',
+      'userCard.card',
+      'createdBy',
+      'bids',
+    ]);
   }
 
   public async endAuction(id: number): Promise<Auction | null> {
     await super.getById(id);
 
     return this.repository.endAuction(id);
+  }
+
+  public async getActiveAuctionById(id: number): Promise<Auction> {
+    const auction = await this.repository.findActiveAuctionById(id);
+
+    if (!auction) {
+      throw new NotFoundException(
+        `${this.entityName} not found or already ended`,
+      );
+    }
+
+    return auction;
   }
 }

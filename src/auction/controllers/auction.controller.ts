@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -9,7 +9,7 @@ import { SuccessResponse } from 'src/common/types/success-response';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
 import { AuctionService } from '../services/auction.service';
-import { AuctionResponseDto } from '../dto/auction.response.dto';
+import { AuctionResponseDto } from '../dto/auction-response.dto';
 import { CreateAuctionDto } from '../dto/auction.dto';
 
 @Controller('auctions')
