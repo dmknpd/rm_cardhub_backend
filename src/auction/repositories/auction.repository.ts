@@ -15,14 +15,15 @@ export class AuctionRepository extends AbstractRepository<Auction> {
   }
 
   public async findByIdWithUserCard(id: number): Promise<Auction | null> {
-    return this.repository.findOne({ where: { id }, relations: ['userCard'] });
+    return this.findOne({ id }, ['userCard']);
   }
 
   public async findActiveAuctionById(id: number): Promise<Auction | null> {
-    return this.repository.findOne({
-      where: { id, active: true },
-      relations: ['userCard', 'createdBy'],
-    });
+    return this.findOne({ id, active: true }, ['userCard', 'createdBy']);
+  }
+
+  public async findAllActiveAuctions(): Promise<Auction[]> {
+    return this.findAll({ active: true });
   }
 
   public async endAuction(id: number): Promise<Auction | null> {

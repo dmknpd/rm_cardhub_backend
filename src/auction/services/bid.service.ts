@@ -5,6 +5,7 @@ import { Bid } from 'src/database/entities/auctions/bid.entity';
 import { BidRepository } from '../repositories/bid.repository';
 import { CreateBidDto } from '../dto/bid.dto';
 import { AuctionService } from './auction.service';
+import { Auction } from 'src/database/entities/auctions/auction.entity';
 
 @Injectable()
 export class BidService extends AbstractService<Bid, BidRepository> {
@@ -15,7 +16,6 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     super(bidRepository, 'Bid');
   }
 
-  //TODO: ADD USER COINS BALANCE FUNCTIONALITY
   public async createBid(
     dto: CreateBidDto,
     auctionId: number,
@@ -24,11 +24,31 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     const { amount } = dto;
     const auction = await this.auctionService.getActiveAuctionById(auctionId);
 
+    //TODO: ADD USER BALANCE CHECK
+
     if (auction.createdBy.id === userId) {
       throw new BadRequestException('You cannot bid on your own auction.');
     }
 
-    const highestBid = await this.getHighestBid(auctionId);
+    await this.validateBid(auction, amount);
+
+    const newBid = await this.create({
+      amount,
+      user: { id: userId },
+      auction: { id: auctionId },
+    });
+
+    await this.auctionService.extendAuctionTimer(auction);
+
+    return newBid;
+  }
+
+  public async getHighestBid(auctionId: number): Promise<Bid | null> {
+    return this.repository.findHighestBid(auctionId);
+  }
+
+  private async validateBid(auction: Auction, amount: number): Promise<void> {
+    const highestBid = await this.getHighestBid(auction.id);
     const currentPrice = highestBid ? highestBid.amount : auction.start_price;
     const minNextBid = currentPrice + auction.min_bid_step;
 
@@ -43,19 +63,5 @@ export class BidService extends AbstractService<Bid, BidRepository> {
         `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
       );
     }
-
-    //TODO anti snipe system
-
-    const newBid = await this.create({
-      amount: dto.amount,
-      user: { id: userId },
-      auction: { id: auctionId },
-    });
-
-    return newBid;
-  }
-
-  public async getHighestBid(auctionId: number): Promise<Bid | null> {
-    return this.repository.findHighestBid(auctionId);
   }
 }
