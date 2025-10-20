@@ -28,7 +28,10 @@ export class Bid {
   user: User;
 
   //Auction
-  @ManyToOne(() => Auction, (auction) => auction.bids, { nullable: false })
+  @ManyToOne(() => Auction, (auction) => auction.bids, {
+    nullable: false,
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'auction_id' })
   auction: Auction;
 }
