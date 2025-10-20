@@ -7,11 +7,14 @@ import { UserModule } from 'src/user/user.module';
 import { AuctionController } from './controllers/auction.controller';
 import { AuctionService } from './services/auction.service';
 import { AuctionRepository } from './repositories/auction.repository';
+import { BidService } from './services/bid.service';
+import { BidRepository } from './repositories/bid.repository';
+import { BidController } from './controllers/bid.controller';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Auction, Bid]), CardModule, UserModule],
-  controllers: [AuctionController],
-  providers: [AuctionService, AuctionRepository],
+  controllers: [AuctionController, BidController],
+  providers: [AuctionService, AuctionRepository, BidService, BidRepository],
   exports: [],
 })
 export class AuctionModule {}

@@ -18,6 +18,13 @@ export class AuctionRepository extends AbstractRepository<Auction> {
     return this.repository.findOne({ where: { id }, relations: ['userCard'] });
   }
 
+  public async findActiveAuctionById(id: number): Promise<Auction | null> {
+    return this.repository.findOne({
+      where: { id, active: true },
+      relations: ['userCard', 'createdBy'],
+    });
+  }
+
   public async endAuction(id: number): Promise<Auction | null> {
     return this.update(id, { active: false });
   }
