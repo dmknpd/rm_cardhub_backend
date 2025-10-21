@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
@@ -30,14 +34,7 @@ export class AuctionService extends AbstractService<
   ): Promise<Auction> {
     const { userCardId, min_duration_seconds } = dto;
 
-    const userCard = await this.userCardService.getByUserCardIdWithAuction(
-      userId,
-      userCardId,
-    );
-
-    if (userCard?.auction) {
-      throw new BadRequestException('This card is already on auction.');
-    }
+    await this.ensureCardAvailableForAuction(userId, userCardId);
 
     const endTime = new Date(
       new Date().getTime() + min_duration_seconds * 1000,
@@ -81,6 +78,23 @@ export class AuctionService extends AbstractService<
     return auction;
   }
 
+  public async ensureCardAvailableForAuction(
+    userId: number,
+    userCardId: number,
+  ): Promise<void> {
+    const userCardWithActiveAuction =
+      await this.userCardService.getCardWithActiveAuction(userId, userCardId);
+
+    if (!userCardWithActiveAuction) {
+      throw new NotFoundException('User card not found');
+    }
+
+    if (userCardWithActiveAuction.auctions?.length) {
+      throw new BadRequestException('This card is already on active auction.');
+    }
+  }
+
+  // --- Timer ---
   public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
     return this.repository.manager.transaction(
       async (manager: EntityManager) => {

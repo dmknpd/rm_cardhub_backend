@@ -40,17 +40,21 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     );
   }
 
-  public async findByUserCardIdWithAuction(
+  public async findUserCardWithActiveAuction(
     userId: number,
     userCardId: number,
   ): Promise<UserCard | null> {
-    return this.findOne(
-      {
-        user: { id: userId },
-        id: userCardId,
-      },
-      ['card', 'auction'],
-    );
+    return this.repository
+      .createQueryBuilder('userCard')
+      .leftJoinAndSelect('userCard.card', 'card')
+      .leftJoinAndSelect(
+        'userCard.auctions',
+        'auction',
+        'auction.active = true',
+      )
+      .where('userCard.id = :userCardId', { userCardId })
+      .andWhere('userCard.user_id = :userId', { userId })
+      .getOne();
   }
 
   public async existsByUserAndCard(
