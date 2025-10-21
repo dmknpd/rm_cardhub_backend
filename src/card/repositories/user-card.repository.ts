@@ -27,7 +27,7 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     });
   }
 
-  public async findByUserAndCard(userCardId: number): Promise<UserCard | null> {
+  public async findByIdWithCard(userCardId: number): Promise<UserCard | null> {
     return this.findOneById(userCardId, [
       'card',
       'card.location',

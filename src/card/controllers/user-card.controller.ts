@@ -75,7 +75,7 @@ export class UserCardController {
     @Param('userCardId') userCardId: number,
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<UserCardResponseDto>> {
-    const userCard = await this.userCardService.getByUserAndCard(userCardId);
+    const userCard = await this.userCardService.getByIdWithCard(userCardId);
 
     return {
       message: `User Card fetched successfully`,
