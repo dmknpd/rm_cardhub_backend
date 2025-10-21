@@ -28,10 +28,13 @@ export class Auction {
   max_bid: number;
 
   @Column({ type: 'integer', default: 3600 })
-  duration_seconds: number;
+  min_duration_seconds: number;
 
   @Column({ type: 'integer', default: 60 })
   extension_seconds: number;
+
+  @Column({ type: 'timestamptz' })
+  end_time: Date;
 
   @Column({ type: 'boolean', default: true })
   active: boolean;

@@ -18,13 +18,16 @@ export class AuctionResponseDto {
   max_bid: number;
 
   @Expose()
-  duration_seconds: number;
+  min_duration_seconds: number;
 
   @Expose()
   extension_seconds: number;
 
   @Expose()
   active: boolean;
+
+  @Expose()
+  end_time: Date;
 
   @Expose()
   created_at: Date;
