@@ -26,6 +26,13 @@ export class BidService extends AbstractService<Bid, BidRepository> {
 
     //TODO: ADD USER BALANCE CHECK
 
+    const now = new Date();
+    if (auction.end_time <= now) {
+      this.auctionService.emitAuctionEndEvent(auctionId);
+
+      throw new BadRequestException('Auction already ended.');
+    }
+
     if (auction.createdBy.id === userId) {
       throw new BadRequestException('You cannot bid on your own auction.');
     }
