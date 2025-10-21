@@ -3,6 +3,7 @@ import {
   DeepPartial,
   FindOptionsWhere,
   ObjectLiteral,
+  EntityManager,
 } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 
@@ -77,5 +78,9 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
 
   public async deleteById(id: T['id']): Promise<void> {
     await this.repository.delete(id);
+  }
+
+  public get manager(): EntityManager {
+    return this.repository.manager;
   }
 }

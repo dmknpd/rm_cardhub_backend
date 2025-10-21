@@ -36,7 +36,7 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
         user: { id: userId },
         card: { id: cardId },
       },
-      ['card'],
+      ['card', 'card.location', 'card.episodes'],
     );
   }
 

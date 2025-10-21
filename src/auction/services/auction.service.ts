@@ -7,6 +7,7 @@ import { CreateAuctionDto } from '../dto/auction.dto';
 import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { EntityManager } from 'typeorm';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -27,7 +28,7 @@ export class AuctionService extends AbstractService<
     dto: CreateAuctionDto,
     userId: number,
   ): Promise<Auction> {
-    const { userCardId } = dto;
+    const { userCardId, min_duration_seconds } = dto;
 
     const userCard = await this.userCardService.getByUserCardIdWithAuction(
       userId,
@@ -38,10 +39,15 @@ export class AuctionService extends AbstractService<
       throw new BadRequestException('This card is already on auction.');
     }
 
+    const endTime = new Date(
+      new Date().getTime() + min_duration_seconds * 1000,
+    );
+
     const auction = await this.create({
       ...dto,
       userCard: { id: userCardId },
       createdBy: { id: userId },
+      end_time: endTime,
     });
 
     return auction;
@@ -54,8 +60,8 @@ export class AuctionService extends AbstractService<
     return super.getAllPaginated(skip, take, ['userCard', 'userCard.card']);
   }
 
-  public async getById(id: number): Promise<Auction> {
-    return super.getById(id, [
+  public async getByIdWithDetails(id: number): Promise<Auction> {
+    return super.getByIdWithDetails(id, [
       'userCard',
       'userCard.card',
       'createdBy',
@@ -63,8 +69,8 @@ export class AuctionService extends AbstractService<
     ]);
   }
 
-  public async getActiveAuctionById(id: number): Promise<Auction> {
-    const auction = await this.repository.findActiveAuctionById(id);
+  public async getActiveAuctionById(auctionId: number): Promise<Auction> {
+    const auction = await this.repository.findActiveAuctionById(auctionId);
 
     if (!auction) {
       throw new BadRequestException(
@@ -72,54 +78,51 @@ export class AuctionService extends AbstractService<
       );
     }
 
-    const auctionEndTime =
-      auction.created_at.getTime() + auction.duration_seconds * 1000;
-
-    if (Date.now() > auctionEndTime) {
-      if (auction.active) {
-        this.emitAuctionEndEvent(auction.id);
-      }
-
-      throw new BadRequestException('Auction has already ended.');
-    }
-
     return auction;
   }
 
+  public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
+    return this.repository.manager.transaction(
+      async (manager: EntityManager) => {
+        const auction = await this.repository.findAuctionAndLock(
+          manager,
+          auctionId,
+        );
+
+        if (!auction) return false;
+
+        const now = Date.now();
+        const extensionMs = auction.extension_seconds * 1000;
+        const timeLeft = auction.end_time.getTime() - now;
+
+        if (timeLeft > 0 && timeLeft <= extensionMs) {
+          auction.end_time = new Date(auction.end_time.getTime() + extensionMs);
+          await manager.save(auction);
+          return true;
+        }
+
+        return false;
+      },
+    );
+  }
+
   public async extendAuctionTimer(auction: Auction): Promise<void> {
-    const auctionEndTime =
-      auction.created_at.getTime() + auction.duration_seconds * 1000;
+    const extended = await this.updateEndTimeSafe(auction.id);
 
-    const timeLeft = auctionEndTime - Date.now();
-    const extensionWindowMs = auction.extension_seconds * 1000;
-
-    if (timeLeft < extensionWindowMs) {
-      const newDuration = auction.duration_seconds + auction.extension_seconds;
-
-      await this.update(auction.id, {
-        duration_seconds: newDuration,
-      });
+    if (extended) {
+      console.log('Auction timer extended for auction: ', auction.id);
     }
   }
 
   public async endAuction(id: number): Promise<Auction | null> {
-    await this.getActiveAuctionById(id);
-
     return this.repository.endAuction(id);
   }
 
   public async endExpiredAuctions() {
-    const now = new Date();
-    const auctions = await this.repository.findAllActiveAuctions();
+    const auctions = await this.repository.findAllExpiredAuctions();
 
     for (const auction of auctions) {
-      const auctionEnd = new Date(
-        auction.created_at.getTime() + auction.duration_seconds * 1000,
-      );
-
-      if (auctionEnd <= now) {
-        this.emitAuctionEndEvent(auction.id);
-      }
+      this.emitAuctionEndEvent(auction.id);
     }
   }
 
@@ -130,7 +133,8 @@ export class AuctionService extends AbstractService<
   }
 
   @OnEvent(AUCTION_END_EVENT)
-  public async handleAuctionFinished(auctionId: number) {
+  public async handleAuctionEnd(auctionId: number) {
+    console.log('Auction ', auctionId, ' has ended');
     await this.endAuction(auctionId);
   }
 
