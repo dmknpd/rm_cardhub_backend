@@ -27,17 +27,12 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     });
   }
 
-  public async findByUserAndCard(
-    userId: number,
-    cardId: number,
-  ): Promise<UserCard | null> {
-    return this.findOne(
-      {
-        user: { id: userId },
-        card: { id: cardId },
-      },
-      ['card', 'card.location', 'card.episodes'],
-    );
+  public async findByUserAndCard(userCardId: number): Promise<UserCard | null> {
+    return this.findOneById(userCardId, [
+      'card',
+      'card.location',
+      'card.episodes',
+    ]);
   }
 
   public async findUserCardWithActiveAuction(
