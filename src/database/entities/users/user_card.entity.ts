@@ -4,7 +4,7 @@ import {
   Column,
   ManyToOne,
   JoinColumn,
-  OneToOne,
+  OneToMany,
 } from 'typeorm';
 import { User } from './user.entity';
 import { Card } from '../cards/card.entity';
@@ -34,6 +34,6 @@ export class UserCard {
   card: Card;
 
   //Auction
-  @OneToOne(() => Auction, (auction) => auction.userCard)
-  auction: Auction;
+  @OneToMany(() => Auction, (auction) => auction.userCard)
+  auctions: Auction[];
 }
