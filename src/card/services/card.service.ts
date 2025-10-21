@@ -29,7 +29,7 @@ export class CardService extends AbstractService<Card, CardRepository> {
     return cards;
   }
 
-  public async getById(id: number): Promise<Card> {
-    return super.getById(id, ['location', 'episodes']);
+  public async getByIdWithDetails(id: number): Promise<Card> {
+    return super.getByIdWithDetails(id, ['location', 'episodes']);
   }
 }

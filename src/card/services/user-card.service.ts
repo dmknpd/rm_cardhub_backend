@@ -41,6 +41,7 @@ export class UserCardService extends AbstractService<
       card,
       obtained_at: new Date(),
     });
+
     return userCard;
   }
 
