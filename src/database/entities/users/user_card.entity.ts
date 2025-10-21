@@ -15,7 +15,7 @@ export class UserCard {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'timestamp' })
+  @Column({ type: 'timestamptz' })
   obtained_at: Date;
 
   // --- Relations ---

@@ -20,10 +20,10 @@ export class CardSet {
   @Column({ type: 'integer', default: 0 })
   bonus_rating: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updated_at: Date;
 
   // --- Relations ---

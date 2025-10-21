@@ -17,7 +17,7 @@ export class Bid {
   @Column({ type: 'integer' })
   amount: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
   // --- Relations ---

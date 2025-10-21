@@ -19,7 +19,7 @@ export class PaymentMethod {
   @Column({ type: 'varchar', length: 100 })
   reference: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
   // --- Relations ---

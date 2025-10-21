@@ -22,10 +22,10 @@ export class UserRefreshToken {
   @Column({ type: 'varchar', length: 45, nullable: true })
   ip?: string;
 
-  @Column({ type: 'timestamp', nullable: true })
+  @Column({ type: 'timestamptz', nullable: true })
   expires_at?: Date;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
   // --- Relations ---

@@ -33,7 +33,7 @@ export class Transaction {
   })
   type: TransactionType;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
   // --- Relations ---
