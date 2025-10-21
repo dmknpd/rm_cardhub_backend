@@ -55,6 +55,13 @@ export abstract class AbstractService<
     return entity;
   }
 
+  public async getByIdWithDetails(
+    id: T['id'],
+    relations?: string[],
+  ): Promise<T> {
+    return this.getById(id, relations);
+  }
+
   // --- EXISTS ---
   public async isExists(where: FindOptionsWhere<T>): Promise<boolean> {
     return this.repository.isExists(where);

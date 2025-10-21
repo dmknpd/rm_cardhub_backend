@@ -51,11 +51,11 @@ export abstract class AbstractController<
   // --- Get By Id ---
   @UseGuards(JwtAuthGuard)
   @Get(':id')
-  public async getById(
+  public async getByIdWithDetails(
     @Param('id') id: Entity['id'],
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<ResponseDto>> {
-    const entity = await this.service.getById(id);
+    const entity = await this.service.getByIdWithDetails(id);
 
     return {
       message: `${this.entityName} fetched successfully`,
