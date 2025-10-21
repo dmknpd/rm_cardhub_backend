@@ -12,6 +12,7 @@ import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
+import { Bid } from 'src/database/entities/auctions/bid.entity';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -98,10 +99,12 @@ export class AuctionService extends AbstractService<
   public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
     return this.repository.manager.transaction(
       async (manager: EntityManager) => {
-        const auction = await this.repository.findAuctionAndLock(
-          manager,
-          auctionId,
-        );
+        const auctionRepository = manager.getRepository(Auction);
+
+        const auction = await auctionRepository.findOne({
+          where: { id: auctionId },
+          lock: { mode: 'pessimistic_write' },
+        });
 
         if (!auction) return false;
 
@@ -128,8 +131,55 @@ export class AuctionService extends AbstractService<
     }
   }
 
-  public async endAuction(id: number): Promise<Auction | null> {
-    return this.repository.endAuction(id);
+  public async endAuction(auctionId: number): Promise<Auction | null> {
+    return this.repository.manager.transaction(async (manager) => {
+      const auctionRepository = manager.getRepository(Auction);
+      const bidRepository = manager.getRepository(Bid);
+
+      const auction = await auctionRepository.findOne({
+        where: { id: auctionId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!auction || !auction.active) return null;
+
+      const fullAuction = await auctionRepository.findOne({
+        where: { id: auctionId },
+        relations: ['userCard', 'userCard.user', 'createdBy'],
+      });
+
+      if (!fullAuction || !fullAuction.userCard) return null;
+
+      const userCard = fullAuction.userCard;
+
+      const highestBid = await bidRepository.findOne({
+        where: { auction: { id: auctionId } },
+        order: { amount: 'DESC' },
+        relations: ['user'],
+      });
+
+      if (highestBid?.user) {
+        const winner = highestBid.user;
+
+        userCard.user = winner;
+        userCard.obtained_at = new Date();
+
+        await manager.save(userCard);
+
+        console.log(
+          `Transferring card ${userCard.id} to user ${winner.id} for auction ${auctionId}`,
+        );
+      } else {
+        console.log(
+          `No bids for auction ${auctionId}. Card ${userCard.id} remains with user ${auction.createdBy.id}`,
+        );
+      }
+
+      auction.active = false;
+      await manager.save(auction);
+
+      return auction;
+    });
   }
 
   public async endExpiredAuctions() {

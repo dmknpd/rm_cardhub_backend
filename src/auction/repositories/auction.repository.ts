@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, LessThanOrEqual, Repository } from 'typeorm';
+import { LessThanOrEqual, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
@@ -26,20 +26,6 @@ export class AuctionRepository extends AbstractRepository<Auction> {
     return this.findAll({
       active: true,
       end_time: LessThanOrEqual(new Date()),
-    });
-  }
-
-  public async endAuction(id: number): Promise<Auction | null> {
-    return this.update(id, { active: false });
-  }
-
-  public async findAuctionAndLock(
-    manager: EntityManager,
-    id: number,
-  ): Promise<Auction | null> {
-    return manager.findOne(Auction, {
-      where: { id },
-      lock: { mode: 'pessimistic_write' },
     });
   }
 }
