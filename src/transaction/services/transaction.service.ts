@@ -7,6 +7,7 @@ import {
   TransactionType,
 } from 'src/database/entities/transactions/transaction.entity';
 import { TransactionRepository } from '../repositories/transaction.repository';
+import { EntityManager } from 'typeorm';
 
 @Injectable()
 export class TransactionService extends AbstractService<
@@ -17,48 +18,54 @@ export class TransactionService extends AbstractService<
     super(transactionRepository, 'Transaction');
   }
 
-  public async createAuctionBidTransaction(
+  public async createAuctionBidTransactionWithManager(
+    manager: EntityManager,
     fromUserId: number,
     toUserId: number,
     cp: number,
     auctionId: number,
   ): Promise<Transaction> {
-    return this.repository.create({
-      type: TransactionType.AUCTION_BID,
+    return this.repository.createTransactionWithManager(
+      manager,
+      TransactionType.AUCTION_BID,
       cp,
-      fromUser: { id: fromUserId },
-      toUser: { id: toUserId },
-      auction: { id: auctionId },
-    });
+      fromUserId,
+      toUserId,
+      auctionId,
+    );
   }
 
-  public async createAuctionRefundTransaction(
+  public async createAuctionRefundTransactionWithManager(
+    manager: EntityManager,
     fromUserId: number,
     toUserId: number,
     cp: number,
     auctionId: number,
   ): Promise<Transaction> {
-    return this.repository.create({
-      type: TransactionType.AUCTION_REFUND,
+    return this.repository.createTransactionWithManager(
+      manager,
+      TransactionType.AUCTION_REFUND,
       cp,
-      fromUser: { id: fromUserId },
-      toUser: { id: toUserId },
-      auction: { id: auctionId },
-    });
+      fromUserId,
+      toUserId,
+      auctionId,
+    );
   }
 
-  public async createAuctionPaymentTransaction(
+  public async createAuctionPaymentTransactionWithManager(
+    manager: EntityManager,
     fromUserId: number,
     toUserId: number,
     cp: number,
     auctionId: number,
   ): Promise<Transaction> {
-    return this.repository.create({
-      type: TransactionType.AUCTION_PAYMENT,
+    return this.repository.createTransactionWithManager(
+      manager,
+      TransactionType.AUCTION_PAYMENT,
       cp,
-      fromUser: { id: fromUserId },
-      toUser: { id: toUserId },
-      auction: { id: auctionId },
-    });
+      fromUserId,
+      toUserId,
+      auctionId,
+    );
   }
 }
