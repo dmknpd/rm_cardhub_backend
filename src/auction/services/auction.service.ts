@@ -13,6 +13,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
 import { Bid } from 'src/database/entities/auctions/bid.entity';
+import { BidRepository } from '../repositories/bid.repository';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -24,6 +25,7 @@ export class AuctionService extends AbstractService<
   constructor(
     auctionRepository: AuctionRepository,
     private readonly userCardService: UserCardService,
+    private readonly bidRepository: BidRepository,
     private readonly eventEmitter: EventEmitter2,
   ) {
     super(auctionRepository, 'Auction');
@@ -148,8 +150,6 @@ export class AuctionService extends AbstractService<
 
   public async endAuction(auctionId: number): Promise<Auction | null> {
     return this.repository.manager.transaction(async (manager) => {
-      const bidRepository = manager.getRepository(Bid);
-
       const auction = await this.getAndLockActiveAuctionWithManager(
         manager,
         auctionId,
@@ -157,12 +157,11 @@ export class AuctionService extends AbstractService<
 
       if (!auction || !auction.active) return null;
 
-      //TODO: make method in bid repo
-      const highestBid = await bidRepository.findOne({
-        where: { auction: { id: auctionId } },
-        order: { amount: 'DESC' },
-        relations: ['user'],
-      });
+      const highestBid =
+        await this.bidRepository.findHighestBidAndUserWithManager(
+          manager,
+          auctionId,
+        );
 
       const userCard = auction.userCard;
 
