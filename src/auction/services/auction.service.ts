@@ -12,7 +12,6 @@ import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
-import { Bid } from 'src/database/entities/auctions/bid.entity';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -83,30 +82,51 @@ export class AuctionService extends AbstractService<
     userId: number,
     userCardId: number,
   ): Promise<void> {
-    const userCardWithActiveAuction =
-      await this.userCardService.getCardWithActiveAuction(userId, userCardId);
+    await this.userCardService.getCardWithActiveAuction(userId, userCardId);
+  }
 
-    if (!userCardWithActiveAuction) {
-      throw new NotFoundException('User card not found');
+  public async getActiveAndLockWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Auction> {
+    const auction = await this.repository.findActiveAndLockWithManager(
+      manager,
+      auctionId,
+    );
+
+    if (!auction) {
+      throw new NotFoundException(`${this.entityName} not found`);
     }
 
-    if (userCardWithActiveAuction.auctions?.length) {
-      throw new BadRequestException('This card is already on active auction.');
+    return auction;
+  }
+
+  public async getActiveAndHighestBidWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Auction> {
+    const auction = await this.repository.findActiveAndHighestBidWithManager(
+      manager,
+      auctionId,
+    );
+
+    if (!auction) {
+      throw new NotFoundException(
+        `${this.entityName} not found or already ended`,
+      );
     }
+
+    return auction;
   }
 
   // --- Timer ---
   public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
     return this.repository.manager.transaction(
       async (manager: EntityManager) => {
-        const auctionRepository = manager.getRepository(Auction);
-
-        const auction = await auctionRepository.findOne({
-          where: { id: auctionId },
-          lock: { mode: 'pessimistic_write' },
-        });
-
-        if (!auction) return false;
+        const auction = await this.getActiveAndLockWithManager(
+          manager,
+          auctionId,
+        );
 
         const now = Date.now();
         const extensionMs = auction.extension_seconds * 1000;
@@ -133,30 +153,18 @@ export class AuctionService extends AbstractService<
 
   public async endAuction(auctionId: number): Promise<Auction | null> {
     return this.repository.manager.transaction(async (manager) => {
-      const auctionRepository = manager.getRepository(Auction);
-      const bidRepository = manager.getRepository(Bid);
+      const auction = await this.getActiveAndLockWithManager(
+        manager,
+        auctionId,
+      );
 
-      const auction = await auctionRepository.findOne({
-        where: { id: auctionId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (!auction || !auction.active) return null;
-
-      const fullAuction = await auctionRepository.findOne({
-        where: { id: auctionId },
-        relations: ['userCard', 'userCard.user', 'createdBy'],
-      });
-
-      if (!fullAuction || !fullAuction.userCard) return null;
+      const fullAuction = await this.getActiveAndHighestBidWithManager(
+        manager,
+        auctionId,
+      );
 
       const userCard = fullAuction.userCard;
-
-      const highestBid = await bidRepository.findOne({
-        where: { auction: { id: auctionId } },
-        order: { amount: 'DESC' },
-        relations: ['user'],
-      });
+      const highestBid = fullAuction.bids[0];
 
       if (highestBid?.user) {
         const winner = highestBid.user;

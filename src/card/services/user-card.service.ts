@@ -83,7 +83,18 @@ export class UserCardService extends AbstractService<
     userId: number,
     userCardId: number,
   ): Promise<UserCard | null> {
-    return this.repository.findUserCardWithActiveAuction(userId, userCardId);
+    const userCardWithActiveAuction =
+      await this.repository.findUserCardWithActiveAuction(userId, userCardId);
+
+    if (!userCardWithActiveAuction) {
+      throw new NotFoundException('User card not found');
+    }
+
+    if (userCardWithActiveAuction.auctions?.length) {
+      throw new BadRequestException('This card is already on active auction.');
+    }
+
+    return userCardWithActiveAuction;
   }
 
   public async userHasCard(userId: number, cardId: number): Promise<boolean> {

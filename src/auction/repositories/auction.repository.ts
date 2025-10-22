@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThanOrEqual, Repository } from 'typeorm';
+import { EntityManager, LessThanOrEqual, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
@@ -27,5 +27,38 @@ export class AuctionRepository extends AbstractRepository<Auction> {
       active: true,
       end_time: LessThanOrEqual(new Date()),
     });
+  }
+
+  public async findActiveAndLockWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Auction | null> {
+    return manager.findOne(Auction, {
+      where: { id: auctionId, active: true },
+      lock: { mode: 'pessimistic_write' },
+    });
+  }
+
+  public async findActiveAndHighestBidWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Auction | null> {
+    const auction = await manager
+      .getRepository(Auction)
+      .createQueryBuilder('auction')
+      .leftJoinAndSelect('auction.userCard', 'userCard')
+      .leftJoinAndSelect('userCard.user', 'user')
+      .leftJoinAndSelect('auction.createdBy', 'createdBy')
+      .leftJoinAndSelect(
+        'auction.bids',
+        'bid',
+        'bid.amount = (SELECT MAX(b.amount) FROM bids b WHERE b.auction_id = auction.id)',
+      )
+      .leftJoinAndSelect('bid.user', 'bidUser')
+      .where('auction.id = :auctionId', { auctionId })
+      .andWhere('auction.active = true')
+      .getOne();
+
+    return auction;
   }
 }

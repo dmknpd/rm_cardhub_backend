@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { Bid } from 'src/database/entities/auctions/bid.entity';
@@ -18,6 +18,17 @@ export class BidRepository extends AbstractRepository<Bid> {
     return this.repository.findOne({
       where: { auction: { id: auctionId } },
       order: { amount: 'DESC' },
+    });
+  }
+
+  public async findHighestBidAndUserWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Bid | null> {
+    return manager.findOne(Bid, {
+      where: { auction: { id: auctionId } },
+      order: { amount: 'DESC' },
+      relations: ['user'],
     });
   }
 }

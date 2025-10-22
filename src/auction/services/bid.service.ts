@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Bid } from 'src/database/entities/auctions/bid.entity';
@@ -6,6 +10,7 @@ import { BidRepository } from '../repositories/bid.repository';
 import { CreateBidDto } from '../dto/bid.dto';
 import { AuctionService } from './auction.service';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
+import { EntityManager } from 'typeorm';
 
 @Injectable()
 export class BidService extends AbstractService<Bid, BidRepository> {
@@ -70,5 +75,21 @@ export class BidService extends AbstractService<Bid, BidRepository> {
         `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
       );
     }
+  }
+
+  public async getHighestBidAndUserWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Bid> {
+    const highestBid = await this.repository.findHighestBidAndUserWithManager(
+      manager,
+      auctionId,
+    );
+
+    if (!highestBid) {
+      throw new NotFoundException(`${this.entityName} not found`);
+    }
+
+    return highestBid;
   }
 }
