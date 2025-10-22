@@ -39,24 +39,18 @@ export class AuctionRepository extends AbstractRepository<Auction> {
     });
   }
 
-  public async findActiveAndHighestBidWithManager(
+  public async findAndLockActiveAuctionWithManager(
     manager: EntityManager,
     auctionId: number,
   ): Promise<Auction | null> {
     const auction = await manager
       .getRepository(Auction)
       .createQueryBuilder('auction')
-      .leftJoinAndSelect('auction.userCard', 'userCard')
-      .leftJoinAndSelect('userCard.user', 'user')
-      .leftJoinAndSelect('auction.createdBy', 'createdBy')
-      .leftJoinAndSelect(
-        'auction.bids',
-        'bid',
-        'bid.amount = (SELECT MAX(b.amount) FROM bids b WHERE b.auction_id = auction.id)',
-      )
-      .leftJoinAndSelect('bid.user', 'bidUser')
-      .where('auction.id = :auctionId', { auctionId })
+      .innerJoinAndSelect('auction.userCard', 'userCard')
+      .innerJoinAndSelect('userCard.user', 'user')
+      .where('auction.id = :id', { id: auctionId })
       .andWhere('auction.active = true')
+      .setLock('pessimistic_write')
       .getOne();
 
     return auction;

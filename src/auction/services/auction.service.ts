@@ -12,6 +12,7 @@ import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
+import { Bid } from 'src/database/entities/auctions/bid.entity';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -88,33 +89,23 @@ export class AuctionService extends AbstractService<
   public async getActiveAndLockWithManager(
     manager: EntityManager,
     auctionId: number,
-  ): Promise<Auction> {
+  ): Promise<Auction | null> {
     const auction = await this.repository.findActiveAndLockWithManager(
       manager,
       auctionId,
     );
 
-    if (!auction) {
-      throw new NotFoundException(`${this.entityName} not found`);
-    }
-
     return auction;
   }
 
-  public async getActiveAndHighestBidWithManager(
+  public async getAndLockActiveAuctionWithManager(
     manager: EntityManager,
     auctionId: number,
-  ): Promise<Auction> {
-    const auction = await this.repository.findActiveAndHighestBidWithManager(
+  ): Promise<Auction | null> {
+    const auction = await this.repository.findAndLockActiveAuctionWithManager(
       manager,
       auctionId,
     );
-
-    if (!auction) {
-      throw new NotFoundException(
-        `${this.entityName} not found or already ended`,
-      );
-    }
 
     return auction;
   }
@@ -127,6 +118,10 @@ export class AuctionService extends AbstractService<
           manager,
           auctionId,
         );
+
+        if (!auction) {
+          throw new NotFoundException(`${this.entityName} not found`);
+        }
 
         const now = Date.now();
         const extensionMs = auction.extension_seconds * 1000;
@@ -153,18 +148,23 @@ export class AuctionService extends AbstractService<
 
   public async endAuction(auctionId: number): Promise<Auction | null> {
     return this.repository.manager.transaction(async (manager) => {
-      const auction = await this.getActiveAndLockWithManager(
+      const bidRepository = manager.getRepository(Bid);
+
+      const auction = await this.getAndLockActiveAuctionWithManager(
         manager,
         auctionId,
       );
 
-      const fullAuction = await this.getActiveAndHighestBidWithManager(
-        manager,
-        auctionId,
-      );
+      if (!auction || !auction.active) return null;
 
-      const userCard = fullAuction.userCard;
-      const highestBid = fullAuction.bids[0];
+      //TODO: make method in bid repo
+      const highestBid = await bidRepository.findOne({
+        where: { auction: { id: auctionId } },
+        order: { amount: 'DESC' },
+        relations: ['user'],
+      });
+
+      const userCard = auction.userCard;
 
       if (highestBid?.user) {
         const winner = highestBid.user;
