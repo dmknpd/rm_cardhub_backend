@@ -12,7 +12,6 @@ import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
-import { Bid } from 'src/database/entities/auctions/bid.entity';
 import { BidRepository } from '../repositories/bid.repository';
 
 export const AUCTION_END_EVENT = 'auction.end';
