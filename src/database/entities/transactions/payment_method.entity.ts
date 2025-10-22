@@ -8,16 +8,40 @@ import {
 } from 'typeorm';
 import { Transaction } from './transaction.entity';
 
-@Entity('payment_methods')
-export class PaymentMethod {
+export enum PaymentMethod {
+  PAYPAL = 'paypal',
+  STRIPE = 'stripe',
+}
+
+export enum PaymentStatus {
+  PENDING = 'pending',
+  COMPLETED = 'completed',
+  FAILED = 'failed',
+}
+
+@Entity('payments')
+export class Payment {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column()
-  method: string;
+  @Column({
+    type: 'enum',
+    enum: PaymentMethod,
+  })
+  method: PaymentMethod;
+
+  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  amount: number;
 
   @Column({ type: 'varchar', length: 100 })
   reference: string;
+
+  @Column({
+    type: 'enum',
+    enum: PaymentStatus,
+    default: PaymentStatus.PENDING,
+  })
+  status: PaymentStatus;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
