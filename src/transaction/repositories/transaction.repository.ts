@@ -39,4 +39,17 @@ export class TransactionRepository extends AbstractRepository<Transaction> {
 
     return manager.save(transaction);
   }
+
+  public async findAllPaginatedByUser(
+    skip: number,
+    take: number,
+    userId: number,
+    order: 'ASC' | 'DESC' = 'DESC',
+  ): Promise<[Transaction[], number]> {
+    const where = [{ fromUser: { id: userId } }, { toUser: { id: userId } }];
+
+    return this.findAllAndCountWithFilterAndOrder(skip, take, where, {
+      created_at: order,
+    });
+  }
 }
