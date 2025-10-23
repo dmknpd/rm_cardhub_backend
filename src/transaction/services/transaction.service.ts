@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 
@@ -69,5 +69,31 @@ export class TransactionService extends AbstractService<
     sortBy: 'ASC' | 'DESC' = 'DESC',
   ): Promise<[Transaction[], number]> {
     return this.repository.findAllPaginatedByUser(skip, take, userId, sortBy);
+  }
+
+  public async getByIdWithDetails(id: number): Promise<Transaction> {
+    return super.getByIdWithDetails(id, ['auction', 'toUser', 'fromUser']);
+  }
+
+  public async getByIdAndUserWithDetails(
+    id: number,
+    userId: number,
+  ): Promise<Transaction> {
+    const transaction = await super.getByIdWithDetails(id, [
+      'auction',
+      'toUser',
+      'fromUser',
+    ]);
+
+    if (
+      transaction.fromUser?.id !== userId &&
+      transaction.toUser?.id !== userId
+    ) {
+      throw new ForbiddenException(
+        'You do not have access to this transaction.',
+      );
+    }
+
+    return transaction;
   }
 }
