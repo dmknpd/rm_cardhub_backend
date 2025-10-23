@@ -17,6 +17,7 @@ export class BidRepository extends AbstractRepository<Bid> {
   public async findHighestBid(auctionId: number): Promise<Bid | null> {
     return this.repository.findOne({
       where: { auction: { id: auctionId } },
+      relations: ['user'],
       order: { amount: 'DESC' },
     });
   }
