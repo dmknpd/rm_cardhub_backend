@@ -9,6 +9,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
 import { BidRepository } from '../repositories/bid.repository';
+import { TransactionService } from 'src/transaction/services/transaction.service';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -20,6 +21,7 @@ export class AuctionService extends AbstractService<
   constructor(
     auctionRepository: AuctionRepository,
     private readonly userCardService: UserCardService,
+    private readonly transactionService: TransactionService,
     private readonly bidRepository: BidRepository,
     private readonly eventEmitter: EventEmitter2,
   ) {
@@ -83,6 +85,18 @@ export class AuctionService extends AbstractService<
     await this.userCardService.getCardWithActiveAuction(userId, userCardId);
   }
 
+  public async getAndLockActiveAuctionWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Auction | null> {
+    const auction = await this.repository.findAndLockActiveAuctionWithManager(
+      manager,
+      auctionId,
+    );
+
+    return auction;
+  }
+
   // --- Timer ---
   public async extendAuctionTimerWithManager(
     manager: EntityManager,
@@ -103,7 +117,7 @@ export class AuctionService extends AbstractService<
 
   public async endAuction(auctionId: number): Promise<Auction | null> {
     return this.repository.manager.transaction(async (manager) => {
-      const auction = await this.repository.findAndLockActiveAuctionWithManager(
+      const auction = await this.getAndLockActiveAuctionWithManager(
         manager,
         auctionId,
       );
@@ -123,6 +137,14 @@ export class AuctionService extends AbstractService<
 
         userCard.user = winner;
         userCard.obtained_at = new Date();
+
+        await this.transactionService.createAuctionPaymentTransactionWithManager(
+          manager,
+          highestBid.amount,
+          winner.id,
+          auction.createdBy.id,
+          auctionId,
+        );
 
         await manager.save(userCard);
 
