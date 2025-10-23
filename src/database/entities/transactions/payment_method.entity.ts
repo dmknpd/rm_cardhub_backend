@@ -5,6 +5,7 @@ import {
   OneToOne,
   JoinColumn,
   CreateDateColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import { Transaction } from './transaction.entity';
 
@@ -46,10 +47,13 @@ export class Payment {
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
+  @UpdateDateColumn({ type: 'timestamptz' })
+  updated_at: Date;
+
   // --- Relations ---
 
   //Transaction
-  @OneToOne(() => Transaction)
+  @OneToOne(() => Transaction, { nullable: true })
   @JoinColumn({ name: 'transaction_id' })
   transaction: Transaction;
 }
