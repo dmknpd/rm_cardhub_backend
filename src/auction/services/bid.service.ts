@@ -28,45 +28,59 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     userId: number,
   ): Promise<Bid> {
     const { amount } = dto;
-    const auction = await this.auctionService.getActiveAuctionById(auctionId);
 
-    //Validate Auction
-    const now = new Date();
-    if (auction.end_time <= now) {
-      this.auctionService.emitAuctionEndEvent(auctionId);
-
-      throw new BadRequestException('Auction already ended.');
-    }
-
-    if (auction.createdBy.id === userId) {
-      throw new BadRequestException('You cannot bid on your own auction.');
-    }
-
-    //Validate bid
-    const highestBid = await this.getHighestBid(auction.id);
-
-    if (highestBid && highestBid.user.id === userId) {
-      throw new BadRequestException('You already have the highest bid.');
-    }
-
-    const currentPrice = highestBid ? highestBid.amount : auction.start_price;
-    const minNextBid = currentPrice + auction.min_bid_step;
-
-    if (amount < minNextBid) {
-      throw new BadRequestException(
-        `Your bid is too low. Minimum bid is ${minNextBid}.`,
-      );
-    }
-
-    if (auction.max_bid && amount > auction.max_bid) {
-      throw new BadRequestException(
-        `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
-      );
-    }
-
-    //Transaction
     const newBid = await this.repository.manager.transaction(
       async (manager) => {
+        const auction =
+          await this.auctionService.getAndLockActiveAuctionWithManager(
+            manager,
+            auctionId,
+          );
+
+        //Validate Auction
+        if (!auction) {
+          throw new NotFoundException('Auction not found or already ended.');
+        }
+
+        const now = new Date();
+        if (auction.end_time <= now) {
+          this.auctionService.emitAuctionEndEvent(auctionId);
+
+          throw new BadRequestException('Auction already ended.');
+        }
+
+        if (auction.createdBy.id === userId) {
+          throw new BadRequestException('You cannot bid on your own auction.');
+        }
+
+        //Validate bid
+        const highestBid =
+          await this.repository.findHighestBidAndUserWithManager(
+            manager,
+            auction.id,
+          );
+
+        if (highestBid && highestBid.user.id === userId) {
+          throw new BadRequestException('You already have the highest bid.');
+        }
+
+        const currentPrice = highestBid
+          ? highestBid.amount
+          : auction.start_price;
+        const minNextBid = currentPrice + auction.min_bid_step;
+
+        if (amount < minNextBid) {
+          throw new BadRequestException(
+            `Your bid is too low. Minimum bid is ${minNextBid}.`,
+          );
+        }
+
+        if (auction.max_bid && amount > auction.max_bid) {
+          throw new BadRequestException(
+            `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
+          );
+        }
+
         if (highestBid?.user) {
           const oldBidUser = highestBid.user;
 
