@@ -61,18 +61,27 @@ export class UserCardService extends AbstractService<
     return userCardsPaginated;
   }
 
-  async removeUserCard(userCardId: number): Promise<void> {
-    const userCard = await this.getByIdWithCard(userCardId);
+  async removeUserCard(userId: number, userCardId: number): Promise<void> {
+    const userCard = await this.getUserCardWithCard(userId, userCardId);
 
     await this.deleteById(userCard.id);
   }
 
-  public async getByIdWithCard(userCardId: number): Promise<UserCard> {
+  public async getUserCardWithCard(
+    userId: number,
+    userCardId: number,
+  ): Promise<UserCard> {
     const userCard = await this.repository.findByIdWithCard(userCardId);
 
     if (!userCard) {
       throw new NotFoundException(
         `${this.entityName} with id ${userCardId} not found`,
+      );
+    }
+
+    if (userCard.user.id !== userId) {
+      throw new BadRequestException(
+        `This ${this.entityName} does not belong to user ${userId}`,
       );
     }
 
