@@ -21,13 +21,13 @@ export class TransactionService extends AbstractService<
   public async createAuctionBidTransactionWithManager(
     manager: EntityManager,
     cp: number,
-    toUserId: number,
+    fromUserId: number,
     auctionId: number,
   ): Promise<Transaction> {
     return this.repository.createTransactionWithManager(manager, {
       type: TransactionType.AUCTION_BID,
       cp,
-      toUserId,
+      fromUserId,
       auctionId,
     });
   }

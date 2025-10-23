@@ -12,7 +12,7 @@ interface CreateTransactionParams {
   type: TransactionType;
   cp: number;
   fromUserId?: number;
-  toUserId: number;
+  toUserId?: number;
   auctionId?: number;
 }
 
@@ -33,7 +33,7 @@ export class TransactionRepository extends AbstractRepository<Transaction> {
       type: params.type,
       cp: params.cp,
       fromUser: params.fromUserId ? { id: params.fromUserId } : undefined,
-      toUser: { id: params.toUserId },
+      toUser: params.toUserId ? { id: params.toUserId } : undefined,
       auction: params.auctionId ? { id: params.auctionId } : undefined,
     });
 
