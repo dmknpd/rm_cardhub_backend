@@ -29,8 +29,6 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     const { amount } = dto;
     const auction = await this.auctionService.getActiveAuctionById(auctionId);
 
-    //TODO: ADD USER BALANCE CHECK
-
     const now = new Date();
     if (auction.end_time <= now) {
       this.auctionService.emitAuctionEndEvent(auctionId);
@@ -42,7 +40,9 @@ export class BidService extends AbstractService<Bid, BidRepository> {
       throw new BadRequestException('You cannot bid on your own auction.');
     }
 
-    await this.validateBid(auction, amount);
+    await this.validateBid(auction, amount, userId);
+
+    //
 
     const newBid = await this.create({
       amount,
@@ -59,8 +59,17 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     return this.repository.findHighestBid(auctionId);
   }
 
-  private async validateBid(auction: Auction, amount: number): Promise<void> {
+  private async validateBid(
+    auction: Auction,
+    amount: number,
+    userId: number,
+  ): Promise<void> {
     const highestBid = await this.getHighestBid(auction.id);
+
+    if (highestBid && highestBid.user.id === userId) {
+      throw new BadRequestException('You already have the highest bid.');
+    }
+
     const currentPrice = highestBid ? highestBid.amount : auction.start_price;
     const minNextBid = currentPrice + auction.min_bid_step;
 
