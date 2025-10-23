@@ -25,7 +25,7 @@ export class BidRepository extends AbstractRepository<Bid> {
     manager: EntityManager,
     auctionId: number,
   ): Promise<Bid | null> {
-    return manager.findOne(Bid, {
+    return manager.findOne<Bid>(Bid, {
       where: { auction: { id: auctionId } },
       order: { amount: 'DESC' },
       relations: ['user'],

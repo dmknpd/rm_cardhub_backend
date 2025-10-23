@@ -87,35 +87,11 @@ export class AuctionService extends AbstractService<
     await this.userCardService.getCardWithActiveAuction(userId, userCardId);
   }
 
-  public async getActiveAndLockWithManager(
-    manager: EntityManager,
-    auctionId: number,
-  ): Promise<Auction | null> {
-    const auction = await this.repository.findActiveAndLockWithManager(
-      manager,
-      auctionId,
-    );
-
-    return auction;
-  }
-
-  public async getAndLockActiveAuctionWithManager(
-    manager: EntityManager,
-    auctionId: number,
-  ): Promise<Auction | null> {
-    const auction = await this.repository.findAndLockActiveAuctionWithManager(
-      manager,
-      auctionId,
-    );
-
-    return auction;
-  }
-
   // --- Timer ---
   public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
     return this.repository.manager.transaction(
       async (manager: EntityManager) => {
-        const auction = await this.getActiveAndLockWithManager(
+        const auction = await this.repository.findActiveAndLockWithManager(
           manager,
           auctionId,
         );
@@ -149,7 +125,7 @@ export class AuctionService extends AbstractService<
 
   public async endAuction(auctionId: number): Promise<Auction | null> {
     return this.repository.manager.transaction(async (manager) => {
-      const auction = await this.getAndLockActiveAuctionWithManager(
+      const auction = await this.repository.findAndLockActiveAuctionWithManager(
         manager,
         auctionId,
       );
