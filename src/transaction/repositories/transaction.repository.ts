@@ -8,6 +8,14 @@ import {
   TransactionType,
 } from 'src/database/entities/transactions/transaction.entity';
 
+interface CreateTransactionParams {
+  type: TransactionType;
+  cp: number;
+  fromUserId?: number;
+  toUserId: number;
+  auctionId?: number;
+}
+
 @Injectable()
 export class TransactionRepository extends AbstractRepository<Transaction> {
   constructor(
@@ -19,18 +27,14 @@ export class TransactionRepository extends AbstractRepository<Transaction> {
 
   public async createTransactionWithManager(
     manager: EntityManager,
-    type: TransactionType,
-    cp: number,
-    fromUserId: number,
-    toUserId: number,
-    auctionId: number,
+    params: CreateTransactionParams,
   ): Promise<Transaction> {
     const transaction = manager.create(Transaction, {
-      type,
-      cp,
-      fromUser: { id: fromUserId },
-      toUser: { id: toUserId },
-      auction: { id: auctionId },
+      type: params.type,
+      cp: params.cp,
+      fromUser: params.fromUserId ? { id: params.fromUserId } : undefined,
+      toUser: { id: params.toUserId },
+      auction: params.auctionId ? { id: params.auctionId } : undefined,
     });
 
     return manager.save(transaction);
