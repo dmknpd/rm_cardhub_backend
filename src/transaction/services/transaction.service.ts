@@ -62,6 +62,18 @@ export class TransactionService extends AbstractService<
     });
   }
 
+  public async createDepositTransactionWithManager(
+    manager: EntityManager,
+    cp: number,
+    toUserId: number,
+  ): Promise<Transaction> {
+    return this.repository.createTransactionWithManager(manager, {
+      type: TransactionType.DEPOSIT,
+      cp,
+      toUserId,
+    });
+  }
+
   public async getAllPaginatedByUser(
     skip: number,
     take: number,
