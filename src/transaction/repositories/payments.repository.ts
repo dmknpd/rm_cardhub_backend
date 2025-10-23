@@ -13,7 +13,7 @@ import {
 @Injectable()
 export class PaymentRepository extends AbstractRepository<Payment> {
   constructor(
-    @InjectRepository(Transaction)
+    @InjectRepository(Payment)
     repository: Repository<Payment>,
   ) {
     super(repository);
@@ -23,8 +23,14 @@ export class PaymentRepository extends AbstractRepository<Payment> {
     method: PaymentMethod,
     amount: number,
     reference: string,
+    checkoutUrl: string,
   ) {
-    return this.create({ method, amount, reference });
+    return this.create({
+      method,
+      amount,
+      reference,
+      checkoutUrl,
+    });
   }
 
   public async updateStatusAndTransaction(

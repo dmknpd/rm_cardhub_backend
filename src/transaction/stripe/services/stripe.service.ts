@@ -5,21 +5,32 @@ import Stripe from 'stripe';
 export class StripeService {
   constructor(private readonly stripe: Stripe) {}
 
-  async createPaymentIntent(
-    amountInCents: number,
-    currency: string = 'usd',
-  ): Promise<Stripe.PaymentIntent> {
+  public async createCheckoutSession(
+    quantity: number,
+    userId: number,
+    successUrl: string,
+    cancelUrl: string,
+  ): Promise<Stripe.Checkout.Session> {
     try {
-      const paymentIntent = await this.stripe.paymentIntents.create({
-        amount: amountInCents,
-        currency: currency,
-
-        automatic_payment_methods: {
-          enabled: true,
+      const session = await this.stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: 'price_1SLOr11HbomKl9cmtt6xrV41',
+            quantity: quantity,
+          },
+        ],
+        mode: 'payment',
+        success_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${cancelUrl}?session_id={CHECKOUT_SESSION_ID}`,
+        metadata: {
+          userId: userId,
+          timestamp: new Date().toISOString(),
         },
       });
-      return paymentIntent;
+      return session;
     } catch (error) {
+      //TODO: ADD CUSTOM EXCEPTION
       throw new Error(`Stripe error: ${error}`);
     }
   }

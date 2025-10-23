@@ -20,7 +20,7 @@ export class PaymentController {
     @Body() dto: CreatePaymentDto,
   ): Promise<SuccessResponse<PaymentResponseDto>> {
     const payment = await this.paymentService.createStripePayment(
-      dto.amount,
+      dto.quantity,
       currentUser.userId,
     );
 
@@ -37,7 +37,7 @@ export class PaymentController {
     @Body() dto: CreatePaymentDto,
   ): Promise<SuccessResponse<PaymentResponseDto>> {
     const payment = await this.paymentService.createPaypalPayment(
-      dto.amount,
+      dto.quantity,
       currentUser.userId,
     );
 
