@@ -61,4 +61,13 @@ export class TransactionService extends AbstractService<
       auctionId,
     });
   }
+
+  public async getAllPaginatedByUser(
+    skip: number,
+    take: number,
+    userId: number,
+    sortBy: 'ASC' | 'DESC' = 'DESC',
+  ): Promise<[Transaction[], number]> {
+    return this.repository.findAllPaginatedByUser(skip, take, userId, sortBy);
+  }
 }
