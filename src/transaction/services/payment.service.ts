@@ -20,14 +20,38 @@ export class PaymentService extends AbstractService<
     super(paymentRepository, 'Payment');
   }
 
-  async createStripePayment(amount: number, userId: number): Promise<Payment> {
-    //TODO: add stripe
+  async createStripePayment(
+    quantity: number,
+    userId: number,
+  ): Promise<Payment> {
+    const successUrl = 'http://localhost:3000/payment/success';
+    const cancelUrl = 'http://localhost:3000/payment/cancel';
 
-    const payment = await this.create({
-      method: PaymentMethod.STRIPE,
+    const session = await this.stripeService.createCheckoutSession(
+      quantity,
+      userId,
+      successUrl,
+      cancelUrl,
+    );
+
+    const total = session.amount_total;
+    const url = session.url;
+
+    if (!session || total === null || url === null) {
+      //TODO: ADD CUSTOM EXCEPTION
+      throw new Error(`Stripe error`);
+    }
+
+    console.log(session);
+
+    const amount = total / 100;
+
+    const payment = await this.repository.createPayment(
+      PaymentMethod.STRIPE,
       amount,
-      // reference:
-    });
+      session.id,
+      url,
+    );
 
     return payment;
   }
