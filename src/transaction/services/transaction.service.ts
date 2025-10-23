@@ -20,52 +20,45 @@ export class TransactionService extends AbstractService<
 
   public async createAuctionBidTransactionWithManager(
     manager: EntityManager,
-    fromUserId: number,
-    toUserId: number,
     cp: number,
+    toUserId: number,
     auctionId: number,
   ): Promise<Transaction> {
-    return this.repository.createTransactionWithManager(
-      manager,
-      TransactionType.AUCTION_BID,
+    return this.repository.createTransactionWithManager(manager, {
+      type: TransactionType.AUCTION_BID,
       cp,
-      fromUserId,
       toUserId,
       auctionId,
-    );
+    });
   }
 
   public async createAuctionRefundTransactionWithManager(
     manager: EntityManager,
-    fromUserId: number,
-    toUserId: number,
     cp: number,
+    toUserId: number,
     auctionId: number,
   ): Promise<Transaction> {
-    return this.repository.createTransactionWithManager(
-      manager,
-      TransactionType.AUCTION_REFUND,
+    return this.repository.createTransactionWithManager(manager, {
+      type: TransactionType.AUCTION_REFUND,
       cp,
-      fromUserId,
       toUserId,
       auctionId,
-    );
+    });
   }
 
   public async createAuctionPaymentTransactionWithManager(
     manager: EntityManager,
+    cp: number,
     fromUserId: number,
     toUserId: number,
-    cp: number,
     auctionId: number,
   ): Promise<Transaction> {
-    return this.repository.createTransactionWithManager(
-      manager,
-      TransactionType.AUCTION_PAYMENT,
+    return this.repository.createTransactionWithManager(manager, {
+      type: TransactionType.AUCTION_PAYMENT,
       cp,
       fromUserId,
       toUserId,
       auctionId,
-    );
+    });
   }
 }
