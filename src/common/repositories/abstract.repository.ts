@@ -4,6 +4,7 @@ import {
   FindOptionsWhere,
   ObjectLiteral,
   EntityManager,
+  FindOptionsOrder,
 } from 'typeorm';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
 
@@ -40,6 +41,22 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
       skip,
       take,
       relations,
+    });
+  }
+
+  public async findAllAndCountWithFilterAndOrder(
+    skip: number,
+    take: number,
+    where?: FindOptionsWhere<T> | FindOptionsWhere<T>[],
+    order?: FindOptionsOrder<T>,
+    relations?: string[],
+  ): Promise<[T[], number]> {
+    return this.repository.findAndCount({
+      where,
+      relations,
+      skip,
+      take,
+      order,
     });
   }
 
