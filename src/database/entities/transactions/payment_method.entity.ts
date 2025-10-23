@@ -44,6 +44,9 @@ export class Payment {
   })
   status: PaymentStatus;
 
+  @Column({ type: 'text' })
+  checkoutUrl: string;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
