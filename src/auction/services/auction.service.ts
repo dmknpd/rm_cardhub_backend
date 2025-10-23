@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
@@ -88,37 +84,19 @@ export class AuctionService extends AbstractService<
   }
 
   // --- Timer ---
-  public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
-    return this.repository.manager.transaction(
-      async (manager: EntityManager) => {
-        const auction = await this.repository.findActiveAndLockWithManager(
-          manager,
-          auctionId,
-        );
+  public async extendAuctionTimerWithManager(
+    manager: EntityManager,
+    auction: Auction,
+  ): Promise<void> {
+    const now = Date.now();
+    const extensionMs = auction.extension_seconds * 1000;
+    const timeLeft = auction.end_time.getTime() - now;
 
-        if (!auction) {
-          throw new NotFoundException(`${this.entityName} not found`);
-        }
+    if (timeLeft > 0 && timeLeft <= extensionMs) {
+      auction.end_time = new Date(auction.end_time.getTime() + extensionMs);
 
-        const now = Date.now();
-        const extensionMs = auction.extension_seconds * 1000;
-        const timeLeft = auction.end_time.getTime() - now;
+      await this.repository.saveWithManager(manager, auction);
 
-        if (timeLeft > 0 && timeLeft <= extensionMs) {
-          auction.end_time = new Date(auction.end_time.getTime() + extensionMs);
-          await manager.save(auction);
-          return true;
-        }
-
-        return false;
-      },
-    );
-  }
-
-  public async extendAuctionTimer(auction: Auction): Promise<void> {
-    const extended = await this.updateEndTimeSafe(auction.id);
-
-    if (extended) {
       console.log('Auction timer extended for auction: ', auction.id);
     }
   }

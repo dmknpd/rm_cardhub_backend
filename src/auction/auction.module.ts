@@ -10,9 +10,15 @@ import { AuctionRepository } from './repositories/auction.repository';
 import { BidService } from './services/bid.service';
 import { BidRepository } from './repositories/bid.repository';
 import { BidController } from './controllers/bid.controller';
+import { TransactionModule } from 'src/transaction/transaction.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Auction, Bid]), CardModule, UserModule],
+  imports: [
+    TypeOrmModule.forFeature([Auction, Bid]),
+    CardModule,
+    UserModule,
+    TransactionModule,
+  ],
   controllers: [AuctionController, BidController],
   providers: [AuctionService, AuctionRepository, BidService, BidRepository],
   exports: [],
