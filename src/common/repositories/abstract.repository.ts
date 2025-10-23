@@ -83,4 +83,8 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
   public get manager(): EntityManager {
     return this.repository.manager;
   }
+
+  public async saveWithManager(manager: EntityManager, auction: T): Promise<T> {
+    return manager.save(auction);
+  }
 }

@@ -9,14 +9,15 @@ import { Bid } from 'src/database/entities/auctions/bid.entity';
 import { BidRepository } from '../repositories/bid.repository';
 import { CreateBidDto } from '../dto/bid.dto';
 import { AuctionService } from './auction.service';
-import { Auction } from 'src/database/entities/auctions/auction.entity';
 import { EntityManager } from 'typeorm';
+import { TransactionService } from 'src/transaction/services/transaction.service';
 
 @Injectable()
 export class BidService extends AbstractService<Bid, BidRepository> {
   constructor(
     bidRepository: BidRepository,
     private readonly auctionService: AuctionService,
+    private readonly transactionService: TransactionService,
   ) {
     super(bidRepository, 'Bid');
   }
@@ -29,6 +30,7 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     const { amount } = dto;
     const auction = await this.auctionService.getActiveAuctionById(auctionId);
 
+    //Validate Auction
     const now = new Date();
     if (auction.end_time <= now) {
       this.auctionService.emitAuctionEndEvent(auctionId);
@@ -40,30 +42,7 @@ export class BidService extends AbstractService<Bid, BidRepository> {
       throw new BadRequestException('You cannot bid on your own auction.');
     }
 
-    await this.validateBid(auction, amount, userId);
-
-    //
-
-    const newBid = await this.create({
-      amount,
-      user: { id: userId },
-      auction: { id: auctionId },
-    });
-
-    await this.auctionService.extendAuctionTimer(auction);
-
-    return newBid;
-  }
-
-  public async getHighestBid(auctionId: number): Promise<Bid | null> {
-    return this.repository.findHighestBid(auctionId);
-  }
-
-  private async validateBid(
-    auction: Auction,
-    amount: number,
-    userId: number,
-  ): Promise<void> {
+    //Validate bid
     const highestBid = await this.getHighestBid(auction.id);
 
     if (highestBid && highestBid.user.id === userId) {
@@ -84,6 +63,49 @@ export class BidService extends AbstractService<Bid, BidRepository> {
         `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
       );
     }
+
+    //Transaction
+    const newBid = await this.repository.manager.transaction(
+      async (manager) => {
+        if (highestBid?.user) {
+          const oldBidUser = highestBid.user;
+
+          await this.transactionService.createAuctionRefundTransactionWithManager(
+            manager,
+            highestBid.amount,
+            oldBidUser.id,
+            auctionId,
+          );
+        }
+
+        const newBid = this.repository.createBidWithManager(
+          manager,
+          amount,
+          auctionId,
+          userId,
+        );
+
+        await this.transactionService.createAuctionBidTransactionWithManager(
+          manager,
+          amount,
+          userId,
+          auctionId,
+        );
+
+        await this.auctionService.extendAuctionTimerWithManager(
+          manager,
+          auction,
+        );
+
+        return newBid;
+      },
+    );
+
+    return newBid;
+  }
+
+  public async getHighestBid(auctionId: number): Promise<Bid | null> {
+    return this.repository.findHighestBid(auctionId);
   }
 
   public async getHighestBidAndUserWithManager(

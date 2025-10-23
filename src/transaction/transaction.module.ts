@@ -11,6 +11,6 @@ import { TransactionRepository } from './repositories/transaction.repository';
   imports: [TypeOrmModule.forFeature([Transaction, Payment])],
   controllers: [TransactionController],
   providers: [TransactionService, TransactionRepository],
-  exports: [],
+  exports: [TransactionService],
 })
 export class TransactionModule {}
