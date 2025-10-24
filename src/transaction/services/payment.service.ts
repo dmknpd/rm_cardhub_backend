@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import Stripe from 'stripe';
+import { EntityManager } from 'typeorm';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import {
@@ -10,8 +12,6 @@ import { PaymentRepository } from '../repositories/payments.repository';
 import { StripeService } from '../stripe/services/stripe.service';
 import { ConfigService } from '@nestjs/config';
 import { TransactionService } from './transaction.service';
-import Stripe from 'stripe';
-import { EntityManager } from 'typeorm';
 
 @Injectable()
 export class PaymentService extends AbstractService<
@@ -32,14 +32,9 @@ export class PaymentService extends AbstractService<
     quantity: number,
     userId: number,
   ): Promise<Payment> {
-    const successUrl = 'http://localhost:3000/payment/success';
-    const cancelUrl = 'http://localhost:3000/payment/cancel';
-
     const session = await this.stripeService.createCheckoutSession(
       quantity,
       userId,
-      successUrl,
-      cancelUrl,
     );
 
     const total = session.amount_total;
