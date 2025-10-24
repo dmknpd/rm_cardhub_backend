@@ -5,6 +5,7 @@ import {
   PaymentStatus,
 } from 'src/database/entities/transactions/payment_method.entity';
 import { TransactionResponseDto } from './transaction-response.dto';
+import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Exclude()
 export class PaymentResponseDto {
@@ -17,11 +18,14 @@ export class PaymentResponseDto {
   @Expose()
   amount: number;
 
-  @Expose()
+  @Expose({ groups: [UserRole.ADMIN] })
   reference: string;
 
   @Expose()
   status: PaymentStatus;
+
+  @Expose()
+  checkoutUrl: string;
 
   @Expose()
   created_at: Date;
