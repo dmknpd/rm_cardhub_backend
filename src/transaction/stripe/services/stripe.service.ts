@@ -16,7 +16,7 @@ export class StripeService {
         payment_method_types: ['card'],
         line_items: [
           {
-            price: 'price_1SLOr11HbomKl9cmtt6xrV41',
+            price: 'price_1SLfiX1HbomKl9cm0wCQ0ynI',
             quantity: quantity,
           },
         ],
@@ -32,6 +32,22 @@ export class StripeService {
     } catch (error) {
       //TODO: ADD CUSTOM EXCEPTION
       throw new Error(`Stripe error: ${error}`);
+    }
+  }
+
+  public constructWebhookEvent(
+    payload: Buffer,
+    signature: string,
+    webhookSecret: string,
+  ): Stripe.Event {
+    try {
+      return this.stripe.webhooks.constructEvent(
+        payload,
+        signature,
+        webhookSecret,
+      );
+    } catch (error) {
+      throw new Error(`Webhook signature verification failed: ${error}`);
     }
   }
 }

@@ -11,7 +11,6 @@ import { StripeService } from './services/stripe.service';
       useFactory: (configService: ConfigService) => {
         return new Stripe(
           configService.getOrThrow<string>('STRIPE_SECRET_KEY'),
-          {},
         );
       },
     },

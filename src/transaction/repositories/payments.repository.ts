@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
-import { Transaction } from 'src/database/entities/transactions/transaction.entity';
+
 import {
   Payment,
   PaymentMethod,
@@ -33,14 +33,39 @@ export class PaymentRepository extends AbstractRepository<Payment> {
     });
   }
 
-  public async updateStatusAndTransaction(
+  public async createPaymentWithManager(
     manager: EntityManager,
-    id: number,
-    status: PaymentStatus,
-    transaction: Transaction,
-  ): Promise<Payment | null> {
-    await manager.update(Payment, id, { status, transaction });
+    method: PaymentMethod,
+    amount: number,
+    reference: string,
+    checkoutUrl: string,
+  ) {
+    const payment = manager.create(Payment, {
+      method,
+      amount,
+      reference,
+      checkoutUrl,
+    });
 
-    return manager.findOneBy(Payment, { id });
+    return manager.save(payment);
+  }
+
+  public async findByReference(
+    reference: string,
+    relations?: string[],
+  ): Promise<Payment | null> {
+    return this.repository.findOne({
+      where: { reference },
+      relations,
+    });
+  }
+
+  public async updateStatusByReference(
+    reference: string,
+    status: PaymentStatus,
+  ): Promise<Payment | null> {
+    await this.repository.update({ reference }, { status });
+
+    return this.findOne({ reference });
   }
 }

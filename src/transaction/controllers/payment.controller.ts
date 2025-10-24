@@ -1,4 +1,12 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Headers,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { RawBodyRequest } from '@nestjs/common';
 
 import { PaymentService } from '../services/payment.service';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
@@ -13,6 +21,7 @@ import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 export class PaymentController {
   constructor(private readonly paymentService: PaymentService) {}
 
+  // --- STRIPE ---
   @UseGuards(JwtAuthGuard)
   @Post('stripe')
   public async createStripePayment(
@@ -28,6 +37,16 @@ export class PaymentController {
       message: `Stripe Payment created successfully`,
       data: transformToDto(PaymentResponseDto, payment, currentUser.role),
     };
+  }
+
+  @Post('stripe/webhook')
+  public async handleStripeWebhook(
+    @Req() req: RawBodyRequest<Request> & { rawBody: Buffer },
+    @Headers('stripe-signature') signature: string,
+  ): Promise<{ received: boolean }> {
+    await this.paymentService.handleStripeWebhook(req.rawBody, signature);
+
+    return { received: true };
   }
 
   @UseGuards(JwtAuthGuard)
