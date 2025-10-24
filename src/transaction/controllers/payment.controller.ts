@@ -41,10 +41,10 @@ export class PaymentController {
 
   @Post('stripe/webhook')
   public async handleStripeWebhook(
-    @Req() req: RawBodyRequest<Request> & { rawBody: Buffer },
+    @Req() req: RawBodyRequest<Request> & { body: Buffer },
     @Headers('stripe-signature') signature: string,
   ): Promise<{ received: boolean }> {
-    await this.paymentService.handleStripeWebhook(req.rawBody, signature);
+    await this.paymentService.handleStripeWebhook(req.body, signature);
 
     return { received: true };
   }
