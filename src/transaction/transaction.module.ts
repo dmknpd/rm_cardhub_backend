@@ -10,9 +10,14 @@ import { PaymentController } from './controllers/payment.controller';
 import { PaymentService } from './services/payment.service';
 import { PaymentRepository } from './repositories/payments.repository';
 import { StripeModule } from './stripe/stripe.module';
+import { PaypalModule } from './paypal/paypal.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Transaction, Payment]), StripeModule],
+  imports: [
+    TypeOrmModule.forFeature([Transaction, Payment]),
+    StripeModule,
+    PaypalModule,
+  ],
   controllers: [TransactionController, PaymentController],
   providers: [
     TransactionService,
