@@ -12,6 +12,7 @@ import { PaymentRepository } from '../repositories/payments.repository';
 import { StripeService } from '../stripe/services/stripe.service';
 import { ConfigService } from '@nestjs/config';
 import { TransactionService } from './transaction.service';
+import { PaypalService } from '../paypal/services/paypal.service';
 
 @Injectable()
 export class PaymentService extends AbstractService<
@@ -21,6 +22,7 @@ export class PaymentService extends AbstractService<
   constructor(
     paymentRepository: PaymentRepository,
     private readonly stripeService: StripeService,
+    private readonly paypalService: PaypalService,
     private readonly transactionService: TransactionService,
     private readonly configService: ConfigService,
   ) {
@@ -97,6 +99,48 @@ export class PaymentService extends AbstractService<
     }
   }
 
+  // --- PAYPAL ---
+  async createPaypalPayment(amount: number, userId: number) {
+    const order = await this.paypalService.createOrder(amount, userId);
+
+    if (!order?.id) {
+      throw new Error(`PayPal error: Unable to create order`);
+    }
+
+    const { id, links } = order;
+
+    const approveLink = links?.find((link) => link.rel === 'approve');
+
+    if (!approveLink?.href) {
+      throw new Error(`PayPal approve link not found`);
+    }
+
+    const payment = await this.repository.manager.transaction(
+      async (manager: EntityManager) => {
+        const transaction =
+          await this.transactionService.createDepositTransactionWithManager(
+            manager,
+            amount,
+            userId,
+          );
+
+        const payment = await this.repository.createPaymentWithManager(
+          manager,
+          PaymentMethod.PAYPAL,
+          amount,
+          id,
+          approveLink.href,
+          transaction.id,
+        );
+
+        return payment;
+      },
+    );
+
+    return payment;
+  }
+
+  // --- PAYMENT STATUS UPDATE ---
   private async handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     return this.updatePaymentStatusForWebhook(
       session.id,
@@ -126,19 +170,6 @@ export class PaymentService extends AbstractService<
     console.log(
       `Payment ${payment.id} status updated to ${status} successfully`,
     );
-
-    return payment;
-  }
-
-  // --- PAYPAL ---
-  async createPaypalPayment(amount: number, userId: number): Promise<Payment> {
-    //TODO: add paypal
-
-    const payment = await this.create({
-      method: PaymentMethod.PAYPAL,
-      amount,
-      // reference:
-    });
 
     return payment;
   }

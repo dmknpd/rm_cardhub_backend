@@ -49,6 +49,7 @@ export class PaymentController {
     return { received: true };
   }
 
+  // --- PAYPAL ---
   @UseGuards(JwtAuthGuard)
   @Post('paypal')
   public async createPaypalPayment(
@@ -65,6 +66,15 @@ export class PaymentController {
       data: transformToDto(PaymentResponseDto, payment, currentUser.role),
     };
   }
+
+  //   @Post('paypal/webhook')
+  // public async handlePaypalWebhook(
+  //   @Req() req: RawBodyRequest<Request> & { body: Buffer },
+  // ): Promise<{ received: boolean }> {
+  //   await this.paymentService.handlePaypalWebhook(req.body, signature);
+
+  //   return { received: true };
+  // }
 
   //TODO: ADD ROUTES FOR INFO
 }
