@@ -39,12 +39,14 @@ export class PaymentRepository extends AbstractRepository<Payment> {
     amount: number,
     reference: string,
     checkoutUrl: string,
+    transactionId: number,
   ) {
     const payment = manager.create(Payment, {
       method,
       amount,
       reference,
       checkoutUrl,
+      transaction: { id: transactionId },
     });
 
     return manager.save(payment);

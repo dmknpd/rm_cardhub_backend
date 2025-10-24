@@ -54,18 +54,20 @@ export class PaymentService extends AbstractService<
 
     const payment = await this.repository.manager.transaction(
       async (manager: EntityManager) => {
+        const transaction =
+          await this.transactionService.createDepositTransactionWithManager(
+            manager,
+            total,
+            userId,
+          );
+
         const payment = await this.repository.createPaymentWithManager(
           manager,
           PaymentMethod.STRIPE,
           amount,
           session.id,
           url,
-        );
-
-        await this.transactionService.createDepositTransactionWithManager(
-          manager,
-          total,
-          userId,
+          transaction.id,
         );
 
         return payment;
