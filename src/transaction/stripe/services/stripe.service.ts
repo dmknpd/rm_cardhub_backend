@@ -1,16 +1,23 @@
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 
 @Injectable()
 export class StripeService {
-  constructor(private readonly stripe: Stripe) {}
+  constructor(
+    private readonly stripe: Stripe,
+    private readonly configService: ConfigService,
+  ) {}
 
   public async createCheckoutSession(
     quantity: number,
     userId: number,
-    successUrl: string,
-    cancelUrl: string,
   ): Promise<Stripe.Checkout.Session> {
+    const FRONTEND_URL = this.configService.getOrThrow<string>('FRONTEND_URL');
+
+    const successUrl = `${FRONTEND_URL}/payment/success`;
+    const cancelUrl = `${FRONTEND_URL}/payment/cancel`;
+
     try {
       const session = await this.stripe.checkout.sessions.create({
         payment_method_types: ['card'],
