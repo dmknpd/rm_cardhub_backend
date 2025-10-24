@@ -56,7 +56,7 @@ export class Payment {
   // --- Relations ---
 
   //Transaction
-  @OneToOne(() => Transaction, { nullable: true })
+  @OneToOne(() => Transaction)
   @JoinColumn({ name: 'transaction_id' })
   transaction: Transaction;
 }
