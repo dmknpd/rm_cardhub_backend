@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import bcrypt from 'bcrypt';
 
@@ -8,11 +8,16 @@ import { UserRepository } from '../repositories/user.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { DeepPartial } from 'typeorm';
 import { UpdateUserDto } from '../dto/update-user.dto';
+import { TransactionService } from 'src/transaction/services/transaction.service';
+import { PaymentService } from 'src/transaction/services/payment.service';
 
 @Injectable()
 export class UserService extends AbstractService<User, UserRepository> {
   constructor(
     private readonly config: ConfigService,
+    private readonly transactionService: TransactionService,
+    private readonly paymentService: PaymentService,
+
     userRepository: UserRepository,
   ) {
     super(userRepository, 'User');
@@ -122,6 +127,25 @@ export class UserService extends AbstractService<User, UserRepository> {
     const newRating = Math.max(0, user.rating - amount);
 
     return this.update(userId, { rating: newRating });
+  }
+
+  // --- Balance ---
+  public async getBalance(userId: number): Promise<{ balance: number }> {
+    const existingUser = await this.isExists({ id: userId });
+
+    if (!existingUser) {
+      throw new NotFoundException(`${this.entityName} not found`);
+    }
+
+    const total_deposit =
+      await this.paymentService.getCompletedDepositsByUserId(userId);
+
+    const { total_bids, total_refunds, total_payments } =
+      await this.transactionService.getAuctionTransactionsByUserId(userId);
+
+    const balance = total_deposit + total_payments + total_refunds - total_bids;
+
+    return { balance };
   }
 
   // --- Utils ---

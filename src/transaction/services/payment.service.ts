@@ -243,4 +243,15 @@ export class PaymentService extends AbstractService<
 
     return payment;
   }
+
+  public async getCompletedDepositsByUserId(userId: number): Promise<number> {
+    const depositSum =
+      await this.repository.findCompletedDepositsByUserId(userId);
+
+    if (!depositSum) {
+      throw new NotFoundException('Payments not found');
+    }
+
+    return Number(depositSum.total_deposit);
+  }
 }
