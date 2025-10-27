@@ -16,6 +16,10 @@ import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { PaymentResponseDto } from '../dto/payment-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
+import type {
+  PaypalWebhookBody,
+  PaypalWebhookHeaders,
+} from '../paypal/types/paypal.types';
 
 @Controller('payments')
 export class PaymentController {
@@ -67,14 +71,15 @@ export class PaymentController {
     };
   }
 
-  //   @Post('paypal/webhook')
-  // public async handlePaypalWebhook(
-  //   @Req() req: RawBodyRequest<Request> & { body: Buffer },
-  // ): Promise<{ received: boolean }> {
-  //   await this.paymentService.handlePaypalWebhook(req.body, signature);
+  @Post('paypal/webhook')
+  public async handlePaypalWebhook(
+    @Body() body: PaypalWebhookBody,
+    @Headers() headers: PaypalWebhookHeaders,
+  ): Promise<{ received: boolean }> {
+    await this.paymentService.handlePaypalWebhook(body, headers);
 
-  //   return { received: true };
-  // }
+    return { received: true };
+  }
 
   //TODO: ADD ROUTES FOR INFO
 }

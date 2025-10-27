@@ -1,5 +1,4 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import Stripe from 'stripe';
 import { EntityManager } from 'typeorm';
 
 import { AbstractService } from 'src/common/services/abstract.service';
@@ -13,6 +12,10 @@ import { StripeService } from '../stripe/services/stripe.service';
 import { ConfigService } from '@nestjs/config';
 import { TransactionService } from './transaction.service';
 import { PaypalService } from '../paypal/services/paypal.service';
+import {
+  PaypalWebhookBody,
+  PaypalWebhookHeaders,
+} from '../paypal/types/paypal.types';
 
 @Injectable()
 export class PaymentService extends AbstractService<
@@ -87,11 +90,11 @@ export class PaymentService extends AbstractService<
 
     switch (event.type) {
       case 'checkout.session.completed':
-        await this.handleCheckoutCompleted(event.data.object);
+        await this.handleCheckoutCompleted(event.data.object.id);
         break;
 
       case 'checkout.session.expired':
-        await this.handleCheckoutExpired(event.data.object);
+        await this.handleCheckoutFailed(event.data.object.id);
         break;
 
       default:
@@ -140,16 +143,73 @@ export class PaymentService extends AbstractService<
     return payment;
   }
 
+  async handlePaypalWebhook(
+    body: PaypalWebhookBody,
+    headers: PaypalWebhookHeaders,
+  ) {
+    const webhookId =
+      this.configService.getOrThrow<string>('PAYPAL_WEBHOOK_ID');
+
+    const isValid = await this.paypalService.verifyWebhookSignature(
+      webhookId,
+      headers,
+      body,
+    );
+
+    if (!isValid) {
+      throw new Error('Invalid PayPal webhook signature');
+    }
+
+    const eventType = body.event_type;
+    const resource = body.resource;
+    const orderId = resource.id;
+
+    if (eventType === 'CHECKOUT.ORDER.APPROVED') {
+      await this.handlePaypalOrderApproved(orderId);
+      return;
+    }
+
+    const reference = resource.supplementary_data?.related_ids?.order_id;
+
+    if (reference) {
+      switch (eventType) {
+        case 'PAYMENT.CAPTURE.COMPLETED':
+          await this.handleCheckoutCompleted(reference);
+          break;
+
+        case 'PAYMENT.CAPTURE.DENIED':
+        case 'PAYMENT.CAPTURE.DECLINED':
+          await this.handleCheckoutFailed(reference);
+          break;
+
+        default:
+          console.log(`Unhandled PayPal event type: ${eventType}`);
+      }
+    }
+  }
+
+  private async handlePaypalOrderApproved(reference: string) {
+    try {
+      await this.paypalService.captureOrder(reference);
+
+      console.log(`PayPal order ${reference} captured successfully`);
+    } catch (error) {
+      console.error(`Failed to capture PayPal order ${reference}:`, error);
+
+      await this.updatePaymentStatusForWebhook(reference, PaymentStatus.FAILED);
+    }
+  }
+
   // --- PAYMENT STATUS UPDATE ---
-  private async handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+  private async handleCheckoutCompleted(reference: string) {
     return this.updatePaymentStatusForWebhook(
-      session.id,
+      reference,
       PaymentStatus.COMPLETED,
     );
   }
 
-  private async handleCheckoutExpired(session: Stripe.Checkout.Session) {
-    return this.updatePaymentStatusForWebhook(session.id, PaymentStatus.FAILED);
+  private async handleCheckoutFailed(reference: string) {
+    return this.updatePaymentStatusForWebhook(reference, PaymentStatus.FAILED);
   }
 
   private async updatePaymentStatusForWebhook(
