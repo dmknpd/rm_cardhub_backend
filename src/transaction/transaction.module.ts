@@ -25,6 +25,6 @@ import { PaypalModule } from './paypal/paypal.module';
     PaymentService,
     PaymentRepository,
   ],
-  exports: [TransactionService],
+  exports: [TransactionService, PaymentService],
 })
 export class TransactionModule {}

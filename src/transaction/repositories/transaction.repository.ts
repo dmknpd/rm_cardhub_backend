@@ -16,6 +16,12 @@ interface CreateTransactionParams {
   auctionId?: number;
 }
 
+export interface AuctionTransactionSums {
+  total_bids: number;
+  total_refunds: number;
+  total_payments: number;
+}
+
 @Injectable()
 export class TransactionRepository extends AbstractRepository<Transaction> {
   constructor(
@@ -51,5 +57,25 @@ export class TransactionRepository extends AbstractRepository<Transaction> {
     return this.findAllAndCountWithFilterAndOrder(skip, take, where, {
       created_at: order,
     });
+  }
+
+  public async findAuctionTransactionsByUserId(
+    userId: number,
+  ): Promise<AuctionTransactionSums | undefined> {
+    return this.repository.manager
+      .getRepository(Transaction)
+      .createQueryBuilder('transaction')
+      .select([
+        `SUM(CASE WHEN transaction.type = :bidType AND transaction.from_user_id = :userId THEN transaction.cp ELSE 0 END) AS total_bids`,
+        `SUM(CASE WHEN transaction.type = :refundType AND transaction.to_user_id = :userId THEN transaction.cp ELSE 0 END) AS total_refunds`,
+        `SUM(CASE WHEN transaction.type = :paymentType AND transaction.to_user_id  = :userId THEN transaction.cp ELSE 0 END) AS total_payments`,
+      ])
+      .setParameters({
+        userId,
+        bidType: TransactionType.AUCTION_BID,
+        refundType: TransactionType.AUCTION_REFUND,
+        paymentType: TransactionType.AUCTION_PAYMENT,
+      })
+      .getRawOne();
   }
 }
