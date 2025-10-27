@@ -15,6 +15,7 @@ import {
   PaypalWebhookBody,
   PaypalWebhookHeaders,
 } from '../types/paypal.types';
+import { PaypalException } from 'src/common/exceptions/payment.exception';
 
 @Injectable()
 export class PaypalService {
@@ -48,7 +49,6 @@ export class PaypalService {
   }
 
   public async createOrder(amount: number, userId: number): Promise<Order> {
-    //TODO: move it
     const FRONTEND_URL = this.configService.getOrThrow<string>('FRONTEND_URL');
     const successUrl = `${FRONTEND_URL}/payment/success`;
     const cancelUrl = `${FRONTEND_URL}/payment/cancel`;
@@ -72,14 +72,12 @@ export class PaypalService {
       },
       prefer: 'return=minimal',
     };
-
     try {
       const { result } = await this.ordersController.createOrder(collect);
 
       return result;
     } catch (error) {
-      //TODO: ADD CUSTOM EXCEPTION
-      throw new Error(`Paypal error: ${error}`);
+      throw new PaypalException(error);
     }
   }
 
@@ -94,8 +92,7 @@ export class PaypalService {
 
       return order;
     } catch (error) {
-      //TODO: ADD CUSTOM EXCEPTION
-      throw new Error(`Paypal error: ${error}`);
+      throw new PaypalException(error);
     }
   }
 
@@ -109,8 +106,7 @@ export class PaypalService {
 
       return body;
     } catch (error) {
-      //TODO: ADD CUSTOM EXCEPTION
-      throw new Error(`Paypal error: ${error}`);
+      throw new PaypalException(error);
     }
   }
 

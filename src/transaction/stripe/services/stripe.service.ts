@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { StripeException } from 'src/common/exceptions/payment.exception';
 import Stripe from 'stripe';
 
 @Injectable()
@@ -37,8 +38,7 @@ export class StripeService {
       });
       return session;
     } catch (error) {
-      //TODO: ADD CUSTOM EXCEPTION
-      throw new Error(`Stripe error: ${error}`);
+      throw new StripeException(error);
     }
   }
 
@@ -54,7 +54,9 @@ export class StripeService {
         webhookSecret,
       );
     } catch (error) {
-      throw new Error(`Webhook signature verification failed: ${error}`);
+      throw new StripeException(
+        `Webhook signature verification failed: ${error}`,
+      );
     }
   }
 }
