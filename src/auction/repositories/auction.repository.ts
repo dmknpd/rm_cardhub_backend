@@ -48,6 +48,7 @@ export class AuctionRepository extends AbstractRepository<Auction> {
       .createQueryBuilder('auction')
       .innerJoinAndSelect('auction.userCard', 'userCard')
       .innerJoinAndSelect('userCard.user', 'user')
+      .innerJoinAndSelect('auction.createdBy', 'createdBy')
       .where('auction.id = :id', { id: auctionId })
       .andWhere('auction.active = true')
       .setLock('pessimistic_write')

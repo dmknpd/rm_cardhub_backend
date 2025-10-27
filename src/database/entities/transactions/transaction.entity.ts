@@ -24,9 +24,6 @@ export class Transaction {
   @Column({ type: 'integer' })
   cp: number;
 
-  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
-  price: number;
-
   @Column({
     type: 'enum',
     enum: TransactionType,

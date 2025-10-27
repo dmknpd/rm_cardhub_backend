@@ -18,6 +18,7 @@ export class BidRepository extends AbstractRepository<Bid> {
     return this.repository.findOne({
       where: { auction: { id: auctionId } },
       order: { amount: 'DESC' },
+      relations: ['user'],
     });
   }
 
@@ -30,5 +31,20 @@ export class BidRepository extends AbstractRepository<Bid> {
       order: { amount: 'DESC' },
       relations: ['user'],
     });
+  }
+
+  public async createBidWithManager(
+    manager: EntityManager,
+    amount: number,
+    auctionId: number,
+    userId: number,
+  ): Promise<Bid> {
+    const newBid = manager.create(Bid, {
+      amount,
+      user: { id: userId },
+      auction: { id: auctionId },
+    });
+
+    return manager.save(newBid);
   }
 }

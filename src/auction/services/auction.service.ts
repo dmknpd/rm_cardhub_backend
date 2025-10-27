@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
@@ -13,6 +9,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
 import { BidRepository } from '../repositories/bid.repository';
+import { TransactionService } from 'src/transaction/services/transaction.service';
 
 export const AUCTION_END_EVENT = 'auction.end';
 
@@ -24,6 +21,7 @@ export class AuctionService extends AbstractService<
   constructor(
     auctionRepository: AuctionRepository,
     private readonly userCardService: UserCardService,
+    private readonly transactionService: TransactionService,
     private readonly bidRepository: BidRepository,
     private readonly eventEmitter: EventEmitter2,
   ) {
@@ -87,45 +85,39 @@ export class AuctionService extends AbstractService<
     await this.userCardService.getCardWithActiveAuction(userId, userCardId);
   }
 
-  // --- Timer ---
-  public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
-    return this.repository.manager.transaction(
-      async (manager: EntityManager) => {
-        const auction = await this.repository.findActiveAndLockWithManager(
-          manager,
-          auctionId,
-        );
-
-        if (!auction) {
-          throw new NotFoundException(`${this.entityName} not found`);
-        }
-
-        const now = Date.now();
-        const extensionMs = auction.extension_seconds * 1000;
-        const timeLeft = auction.end_time.getTime() - now;
-
-        if (timeLeft > 0 && timeLeft <= extensionMs) {
-          auction.end_time = new Date(auction.end_time.getTime() + extensionMs);
-          await manager.save(auction);
-          return true;
-        }
-
-        return false;
-      },
+  public async getAndLockActiveAuctionWithManager(
+    manager: EntityManager,
+    auctionId: number,
+  ): Promise<Auction | null> {
+    const auction = await this.repository.findAndLockActiveAuctionWithManager(
+      manager,
+      auctionId,
     );
+
+    return auction;
   }
 
-  public async extendAuctionTimer(auction: Auction): Promise<void> {
-    const extended = await this.updateEndTimeSafe(auction.id);
+  // --- Timer ---
+  public async extendAuctionTimerWithManager(
+    manager: EntityManager,
+    auction: Auction,
+  ): Promise<void> {
+    const now = Date.now();
+    const extensionMs = auction.extension_seconds * 1000;
+    const timeLeft = auction.end_time.getTime() - now;
 
-    if (extended) {
+    if (timeLeft > 0 && timeLeft <= extensionMs) {
+      auction.end_time = new Date(auction.end_time.getTime() + extensionMs);
+
+      await this.repository.saveWithManager(manager, auction);
+
       console.log('Auction timer extended for auction: ', auction.id);
     }
   }
 
   public async endAuction(auctionId: number): Promise<Auction | null> {
     return this.repository.manager.transaction(async (manager) => {
-      const auction = await this.repository.findAndLockActiveAuctionWithManager(
+      const auction = await this.getAndLockActiveAuctionWithManager(
         manager,
         auctionId,
       );
@@ -145,6 +137,14 @@ export class AuctionService extends AbstractService<
 
         userCard.user = winner;
         userCard.obtained_at = new Date();
+
+        await this.transactionService.createAuctionPaymentTransactionWithManager(
+          manager,
+          highestBid.amount,
+          winner.id,
+          auction.createdBy.id,
+          auctionId,
+        );
 
         await manager.save(userCard);
 

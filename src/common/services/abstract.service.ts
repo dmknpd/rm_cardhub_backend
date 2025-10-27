@@ -1,5 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
-import { DeepPartial, FindOptionsWhere, ObjectLiteral } from 'typeorm';
+import {
+  DeepPartial,
+  FindOptionsOrder,
+  FindOptionsWhere,
+  ObjectLiteral,
+} from 'typeorm';
 
 import { AbstractRepository } from '../repositories/abstract.repository';
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity.js';
@@ -32,6 +37,22 @@ export abstract class AbstractService<
     relations?: string[],
   ): Promise<[T[], number]> {
     return this.repository.findAllAndCount(skip, take, relations);
+  }
+
+  public async getAllPaginatedWithFilterAndOrder(
+    skip: number,
+    take: number,
+    where?: FindOptionsWhere<T>,
+    order?: FindOptionsOrder<T>,
+    relations?: string[],
+  ): Promise<[T[], number]> {
+    return this.repository.findAllAndCountWithFilterAndOrder(
+      skip,
+      take,
+      where,
+      order,
+      relations,
+    );
   }
 
   public async getOne(
