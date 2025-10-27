@@ -13,9 +13,9 @@ export class CreateAuctionDto {
   @Min(1, { message: 'Max bid must be at least 1' })
   max_bid?: number;
 
-  @IsOptional()
-  @Min(1, { message: 'Duration must be at least 1 second' })
-  duration_seconds?: number;
+  @IsNotEmpty({ message: 'Min duration is required' })
+  @Min(60, { message: 'Min duration must be at least 60 second' })
+  min_duration_seconds: number;
 
   @IsOptional()
   extension_seconds?: number;

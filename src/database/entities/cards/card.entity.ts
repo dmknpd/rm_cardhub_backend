@@ -68,10 +68,10 @@ export class Card {
   @Column({ type: 'enum', enum: CardSource, default: CardSource.CUSTOM })
   source: CardSource;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updated_at: Date;
 
   // --- Relations ---

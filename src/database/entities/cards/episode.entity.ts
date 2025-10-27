@@ -21,7 +21,7 @@ export class Episode {
   @Column({ type: 'varchar', length: 20, unique: true })
   episode: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
   // --- Relations ---

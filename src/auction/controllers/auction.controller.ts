@@ -2,14 +2,13 @@ import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
-import { AdminGuard } from 'src/common/guards/admin.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
 import { AuctionService } from '../services/auction.service';
-import { AuctionResponseDto } from '../dto/auction.response.dto';
+import { AuctionResponseDto } from '../dto/auction-response.dto';
 import { CreateAuctionDto } from '../dto/auction.dto';
 
 @Controller('auctions')
@@ -22,7 +21,7 @@ export class AuctionController extends AbstractController<
     super(auctionService, AuctionResponseDto, 'Auction');
   }
 
-  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseGuards(JwtAuthGuard)
   @Post()
   public async create(
     @Body() dto: CreateAuctionDto,

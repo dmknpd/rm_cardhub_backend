@@ -70,13 +70,12 @@ export class UserCardController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get(':id')
+  @Get(':userCardId')
   public async getUserCardById(
-    @Param('userId') userId: number,
-    @Param('id') id: number,
+    @Param('userCardId') userCardId: number,
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<UserCardResponseDto>> {
-    const userCard = await this.userCardService.getByUserAndCard(userId, id);
+    const userCard = await this.userCardService.getByIdWithCard(userCardId);
 
     return {
       message: `User Card fetched successfully`,
@@ -85,12 +84,11 @@ export class UserCardController {
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
-  @Delete(':cardId')
+  @Delete(':userCardId')
   public async removeCardFromUser(
-    @Param('userId') userId: number,
-    @Param('cardId') cardId: number,
+    @Param('userCardId') userCardId: number,
   ): Promise<SuccessResponse> {
-    await this.userCardService.removeUserCard(userId, cardId);
+    await this.userCardService.removeUserCard(userCardId);
 
     return {
       message: `Card removed from User successfully`,

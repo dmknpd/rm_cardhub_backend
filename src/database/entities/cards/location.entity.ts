@@ -21,7 +21,7 @@ export class Location {
   @Column({ type: 'varchar', length: 100, nullable: true })
   dimension: string;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
   // --- Relations ---

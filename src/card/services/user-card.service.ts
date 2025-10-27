@@ -41,6 +41,7 @@ export class UserCardService extends AbstractService<
       card,
       obtained_at: new Date(),
     });
+
     return userCard;
   }
 
@@ -60,39 +61,40 @@ export class UserCardService extends AbstractService<
     return userCardsPaginated;
   }
 
-  async removeUserCard(userId: number, cardId: number): Promise<void> {
-    const userCard = await this.getByUserAndCard(userId, cardId);
+  async removeUserCard(userCardId: number): Promise<void> {
+    const userCard = await this.getByIdWithCard(userCardId);
 
     await this.deleteById(userCard.id);
   }
 
-  public async getByUserAndCard(
-    userId: number,
-    cardId: number,
-  ): Promise<UserCard> {
-    const userCard = await this.repository.findByUserAndCard(userId, cardId);
+  public async getByIdWithCard(userCardId: number): Promise<UserCard> {
+    const userCard = await this.repository.findByIdWithCard(userCardId);
 
     if (!userCard) {
-      throw new NotFoundException('User card not found');
+      throw new NotFoundException(
+        `${this.entityName} with id ${userCardId} not found`,
+      );
     }
 
     return userCard;
   }
 
-  public async getByUserCardIdWithAuction(
+  public async getCardWithActiveAuction(
     userId: number,
-    cardId: number,
-  ): Promise<UserCard> {
-    const userCard = await this.repository.findByUserCardIdWithAuction(
-      userId,
-      cardId,
-    );
+    userCardId: number,
+  ): Promise<UserCard | null> {
+    const userCardWithActiveAuction =
+      await this.repository.findUserCardWithActiveAuction(userId, userCardId);
 
-    if (!userCard) {
+    if (!userCardWithActiveAuction) {
       throw new NotFoundException('User card not found');
     }
 
-    return userCard;
+    if (userCardWithActiveAuction.auctions?.length) {
+      throw new BadRequestException('This card is already on active auction.');
+    }
+
+    return userCardWithActiveAuction;
   }
 
   public async userHasCard(userId: number, cardId: number): Promise<boolean> {

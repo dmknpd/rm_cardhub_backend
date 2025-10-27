@@ -4,7 +4,7 @@ import {
   Column,
   ManyToOne,
   JoinColumn,
-  OneToOne,
+  OneToMany,
 } from 'typeorm';
 import { User } from './user.entity';
 import { Card } from '../cards/card.entity';
@@ -15,7 +15,7 @@ export class UserCard {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'timestamp' })
+  @Column({ type: 'timestamptz' })
   obtained_at: Date;
 
   // --- Relations ---
@@ -34,6 +34,6 @@ export class UserCard {
   card: Card;
 
   //Auction
-  @OneToOne(() => Auction, (auction) => auction.userCard)
-  auction: Auction;
+  @OneToMany(() => Auction, (auction) => auction.userCard)
+  auctions: Auction[];
 }

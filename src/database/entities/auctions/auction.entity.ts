@@ -7,7 +7,6 @@ import {
   ManyToOne,
   JoinColumn,
   OneToMany,
-  OneToOne,
 } from 'typeorm';
 import { UserCard } from '../users/user_card.entity';
 import { User } from '../users/user.entity';
@@ -28,18 +27,21 @@ export class Auction {
   max_bid: number;
 
   @Column({ type: 'integer', default: 3600 })
-  duration_seconds: number;
+  min_duration_seconds: number;
 
   @Column({ type: 'integer', default: 60 })
   extension_seconds: number;
 
+  @Column({ type: 'timestamptz' })
+  end_time: Date;
+
   @Column({ type: 'boolean', default: true })
   active: boolean;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: 'timestamptz' })
   updated_at: Date;
 
   // --- Relations ---
@@ -49,8 +51,10 @@ export class Auction {
   @JoinColumn({ name: 'created_by' })
   createdBy: User;
 
-  //Card
-  @OneToOne(() => UserCard, (userCard) => userCard.auction, { nullable: false })
+  //UserCard
+  @ManyToOne(() => UserCard, (userCard) => userCard.auctions, {
+    nullable: false,
+  })
   @JoinColumn({ name: 'user_card_id' })
   userCard: UserCard;
 

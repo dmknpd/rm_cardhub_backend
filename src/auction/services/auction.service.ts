@@ -1,10 +1,20 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
 import { AuctionRepository } from '../repositories/auction.repository';
 import { CreateAuctionDto } from '../dto/auction.dto';
 import { UserCardService } from 'src/card/services/user-card.service';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+import { EntityManager } from 'typeorm';
+import { BidRepository } from '../repositories/bid.repository';
+
+export const AUCTION_END_EVENT = 'auction.end';
 
 @Injectable()
 export class AuctionService extends AbstractService<
@@ -14,6 +24,8 @@ export class AuctionService extends AbstractService<
   constructor(
     auctionRepository: AuctionRepository,
     private readonly userCardService: UserCardService,
+    private readonly bidRepository: BidRepository,
+    private readonly eventEmitter: EventEmitter2,
   ) {
     super(auctionRepository, 'Auction');
   }
@@ -22,21 +34,19 @@ export class AuctionService extends AbstractService<
     dto: CreateAuctionDto,
     userId: number,
   ): Promise<Auction> {
-    const { userCardId } = dto;
+    const { userCardId, min_duration_seconds } = dto;
 
-    const userCard = await this.userCardService.getByUserCardIdWithAuction(
-      userId,
-      userCardId,
+    await this.ensureCardAvailableForAuction(userId, userCardId);
+
+    const endTime = new Date(
+      new Date().getTime() + min_duration_seconds * 1000,
     );
-
-    if (userCard?.auction) {
-      throw new BadRequestException('This card is already on auction.');
-    }
 
     const auction = await this.create({
       ...dto,
       userCard: { id: userCardId },
       createdBy: { id: userId },
+      end_time: endTime,
     });
 
     return auction;
@@ -46,16 +56,135 @@ export class AuctionService extends AbstractService<
     skip: number,
     take: number,
   ): Promise<[Auction[], number]> {
-    return super.getAllPaginated(skip, take, ['userCard']);
+    return super.getAllPaginated(skip, take, ['userCard', 'userCard.card']);
   }
 
-  public async getById(id: number): Promise<Auction> {
-    return super.getById(id, ['userCard']);
+  public async getByIdWithDetails(id: number): Promise<Auction> {
+    return super.getByIdWithDetails(id, [
+      'userCard',
+      'userCard.card',
+      'createdBy',
+      'bids',
+    ]);
   }
 
-  public async endAuction(id: number): Promise<Auction | null> {
-    await super.getById(id);
+  public async getActiveAuctionById(auctionId: number): Promise<Auction> {
+    const auction = await this.repository.findActiveAuctionById(auctionId);
 
-    return this.repository.endAuction(id);
+    if (!auction) {
+      throw new BadRequestException(
+        `${this.entityName} not found or already ended`,
+      );
+    }
+
+    return auction;
+  }
+
+  public async ensureCardAvailableForAuction(
+    userId: number,
+    userCardId: number,
+  ): Promise<void> {
+    await this.userCardService.getCardWithActiveAuction(userId, userCardId);
+  }
+
+  // --- Timer ---
+  public async updateEndTimeSafe(auctionId: number): Promise<boolean> {
+    return this.repository.manager.transaction(
+      async (manager: EntityManager) => {
+        const auction = await this.repository.findActiveAndLockWithManager(
+          manager,
+          auctionId,
+        );
+
+        if (!auction) {
+          throw new NotFoundException(`${this.entityName} not found`);
+        }
+
+        const now = Date.now();
+        const extensionMs = auction.extension_seconds * 1000;
+        const timeLeft = auction.end_time.getTime() - now;
+
+        if (timeLeft > 0 && timeLeft <= extensionMs) {
+          auction.end_time = new Date(auction.end_time.getTime() + extensionMs);
+          await manager.save(auction);
+          return true;
+        }
+
+        return false;
+      },
+    );
+  }
+
+  public async extendAuctionTimer(auction: Auction): Promise<void> {
+    const extended = await this.updateEndTimeSafe(auction.id);
+
+    if (extended) {
+      console.log('Auction timer extended for auction: ', auction.id);
+    }
+  }
+
+  public async endAuction(auctionId: number): Promise<Auction | null> {
+    return this.repository.manager.transaction(async (manager) => {
+      const auction = await this.repository.findAndLockActiveAuctionWithManager(
+        manager,
+        auctionId,
+      );
+
+      if (!auction || !auction.active) return null;
+
+      const highestBid =
+        await this.bidRepository.findHighestBidAndUserWithManager(
+          manager,
+          auctionId,
+        );
+
+      const userCard = auction.userCard;
+
+      if (highestBid?.user) {
+        const winner = highestBid.user;
+
+        userCard.user = winner;
+        userCard.obtained_at = new Date();
+
+        await manager.save(userCard);
+
+        console.log(
+          `Transferring card ${userCard.id} to user ${winner.id} for auction ${auctionId}`,
+        );
+      } else {
+        console.log(
+          `No bids for auction ${auctionId}. Card ${userCard.id} remains with user ${auction.createdBy.id}`,
+        );
+      }
+
+      auction.active = false;
+      await manager.save(auction);
+
+      return auction;
+    });
+  }
+
+  public async endExpiredAuctions() {
+    const auctions = await this.repository.findAllExpiredAuctions();
+
+    for (const auction of auctions) {
+      this.emitAuctionEndEvent(auction.id);
+    }
+  }
+
+  // --- Schedule ---
+  @Cron(CronExpression.EVERY_MINUTE)
+  public async handleCron() {
+    await this.endExpiredAuctions();
+  }
+
+  @OnEvent(AUCTION_END_EVENT)
+  public async handleAuctionEnd(auctionId: number) {
+    console.log('Auction ', auctionId, ' has ended');
+    await this.endAuction(auctionId);
+  }
+
+  public emitAuctionEndEvent(auctionId: number) {
+    this.eventEmitter.emit(AUCTION_END_EVENT, auctionId);
   }
 }
