@@ -102,6 +102,7 @@ export class TransactionService extends AbstractService<
       'auction',
       'toUser',
       'fromUser',
+      'payment',
     ]);
 
     if (

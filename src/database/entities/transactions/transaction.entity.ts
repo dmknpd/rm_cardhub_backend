@@ -5,9 +5,11 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  OneToOne,
 } from 'typeorm';
 import { User } from '../users/user.entity';
 import { Auction } from '../auctions/auction.entity';
+import { Payment } from './payment_method.entity';
 
 export enum TransactionType {
   DEPOSIT = 'deposit',
@@ -48,4 +50,8 @@ export class Transaction {
   @ManyToOne(() => Auction, { nullable: true })
   @JoinColumn({ name: 'auction_id' })
   auction: Auction;
+
+  //Payment
+  @OneToOne(() => Payment, (payment) => payment.transaction, { nullable: true })
+  payment: Payment;
 }
