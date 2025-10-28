@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -46,6 +47,7 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     const chat = await this.create({
       users: [{ id: userId }, { id: targetUserId }],
     });
+
     return chat;
   }
 
@@ -64,24 +66,24 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
   }
 
   public async getUserChatWithMessages(
+    chatId: number,
     userId: number,
-    userChatId: number,
   ): Promise<Chat> {
-    const userChat = await this.repository.findByIdWithMessages(userChatId);
+    const userChat = await this.repository.findByIdWithMessages(chatId);
 
     if (!userChat) {
-      throw new NotFoundException(`Chat with id ${userChatId} not found`);
+      throw new NotFoundException(`Chat with id ${chatId} not found`);
     }
 
     if (!userChat.users.some((user) => user.id === userId)) {
-      throw new BadRequestException(`This Chat does not belong to you`);
+      throw new ForbiddenException(`This Chat does not belong to you`);
     }
 
     return userChat;
   }
 
-  async deleteUserChat(userId: number, userChatId: number): Promise<void> {
-    const userChat = await this.getUserChatWithMessages(userId, userChatId);
+  async deleteUserChat(chatId: number, userId: number): Promise<void> {
+    const userChat = await this.getUserChatWithMessages(chatId, userId);
 
     await this.deleteById(userChat.id);
   }

@@ -69,15 +69,15 @@ export class ChatController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Get(':userChatId')
+  @Get(':chatId')
   public async getUserChatById(
     @CurrentUser('userId') userId: number,
     @CurrentUser('role') role: UserRole,
-    @Param('userChatId') userChatId: number,
+    @Param('chatId') chatId: number,
   ): Promise<SuccessResponse<ChatResponseDto>> {
     const userChat = await this.chatService.getUserChatWithMessages(
+      chatId,
       userId,
-      userChatId,
     );
 
     return {
@@ -87,12 +87,12 @@ export class ChatController {
   }
 
   @UseGuards(JwtAuthGuard)
-  @Delete(':userChatId')
-  public async deleteCardFromUser(
+  @Delete(':chatId')
+  public async deleteChat(
     @CurrentUser('userId') userId: number,
-    @Param('userChatId') userChatId: number,
+    @Param('chatId') chatId: number,
   ): Promise<SuccessResponse> {
-    await this.chatService.deleteUserChat(userId, userChatId);
+    await this.chatService.deleteUserChat(chatId, userId);
 
     return {
       message: `Chat deleted successfully`,

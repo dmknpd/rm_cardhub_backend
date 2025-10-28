@@ -48,6 +48,10 @@ export class ChatRepository extends AbstractRepository<Chat> {
   }
 
   public async findByIdWithMessages(userChatId: number): Promise<Chat | null> {
-    return this.findOne({ id: userChatId }, ['messages', 'users']);
+    return this.findOne({ id: userChatId }, [
+      'messages',
+      'users',
+      'messages.sender',
+    ]);
   }
 }
