@@ -7,11 +7,14 @@ import { ChatController } from './controllers/chat.controller';
 import { ChatService } from './services/chat.service';
 import { ChatRepository } from './repositories/chat.repository';
 import { UserModule } from 'src/user/user.module';
+import { MessageController } from './controllers/message.controller';
+import { MessageService } from './services/message.service';
+import { MessageRepository } from './repositories/message.repository';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Chat, Message]), UserModule],
-  controllers: [ChatController],
-  providers: [ChatService, ChatRepository],
+  controllers: [ChatController, MessageController],
+  providers: [ChatService, ChatRepository, MessageService, MessageRepository],
   exports: [],
 })
 export class ChatModule {}
