@@ -28,7 +28,9 @@ export class Message {
   sender: User;
 
   //Chat
-  @ManyToOne(() => Chat, (chat) => chat.messages, { nullable: false })
+  @ManyToOne(() => Chat, (chat) => chat.messages, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'chat_id' })
   chat: Chat;
 }
