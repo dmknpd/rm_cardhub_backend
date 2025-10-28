@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Post,
@@ -56,7 +57,7 @@ export class ChatController {
     );
 
     return {
-      message: 'User Chats fetched successfully',
+      message: 'Chats fetched successfully',
       data: transformToDto(ChatResponseDto, userChats, role),
       pagination: {
         total,
@@ -80,8 +81,21 @@ export class ChatController {
     );
 
     return {
-      message: `User Chat fetched successfully`,
+      message: `Chat fetched successfully`,
       data: transformToDto(ChatResponseDto, userChat, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':userChatId')
+  public async deleteCardFromUser(
+    @CurrentUser('userId') userId: number,
+    @Param('userChatId') userChatId: number,
+  ): Promise<SuccessResponse> {
+    await this.chatService.deleteUserChat(userId, userChatId);
+
+    return {
+      message: `Chat deleted successfully`,
     };
   }
 }

@@ -79,4 +79,10 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
 
     return userChat;
   }
+
+  async deleteUserChat(userId: number, userChatId: number): Promise<void> {
+    const userChat = await this.getUserChatWithMessages(userId, userChatId);
+
+    await this.deleteById(userChat.id);
+  }
 }
