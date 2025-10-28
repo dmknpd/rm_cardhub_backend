@@ -46,4 +46,8 @@ export class ChatRepository extends AbstractRepository<Chat> {
       .take(take)
       .getManyAndCount();
   }
+
+  public async findByIdWithMessages(userChatId: number): Promise<Chat | null> {
+    return this.findOne({ id: userChatId }, ['messages', 'users']);
+  }
 }

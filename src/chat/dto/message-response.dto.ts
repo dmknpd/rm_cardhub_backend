@@ -1,5 +1,13 @@
 import { Exclude, Expose, Type } from 'class-transformer';
 
+class SenderDto {
+  @Expose()
+  id: number;
+
+  @Expose()
+  login: string;
+}
+
 @Exclude()
 export class MessageResponseDto {
   @Expose()
@@ -14,12 +22,4 @@ export class MessageResponseDto {
 
   @Expose()
   created_at: Date;
-}
-
-class SenderDto {
-  @Expose()
-  id: number;
-
-  @Expose()
-  login: string;
 }

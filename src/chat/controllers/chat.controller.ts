@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 
 import { ChatService } from '../services/chat.service';
 import { ChatResponseDto } from '../dto/chat-response.dto';
@@ -56,6 +64,24 @@ export class ChatController {
         totalPages: Math.ceil(total / limit),
         limit,
       },
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':userChatId')
+  public async getUserChatById(
+    @CurrentUser('userId') userId: number,
+    @CurrentUser('role') role: UserRole,
+    @Param('userChatId') userChatId: number,
+  ): Promise<SuccessResponse<ChatResponseDto>> {
+    const userChat = await this.chatService.getUserChatWithMessages(
+      userId,
+      userChatId,
+    );
+
+    return {
+      message: `User Chat fetched successfully`,
+      data: transformToDto(ChatResponseDto, userChat, role),
     };
   }
 }

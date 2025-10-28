@@ -62,4 +62,21 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
 
     return userChatsPaginated;
   }
+
+  public async getUserChatWithMessages(
+    userId: number,
+    userChatId: number,
+  ): Promise<Chat> {
+    const userChat = await this.repository.findByIdWithMessages(userChatId);
+
+    if (!userChat) {
+      throw new NotFoundException(`Chat with id ${userChatId} not found`);
+    }
+
+    if (!userChat.users.some((user) => user.id === userId)) {
+      throw new BadRequestException(`This Chat does not belong to you`);
+    }
+
+    return userChat;
+  }
 }
