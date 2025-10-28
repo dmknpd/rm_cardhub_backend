@@ -5,7 +5,6 @@ import {
   UpdateDateColumn,
   OneToMany,
   ManyToMany,
-  JoinTable,
 } from 'typeorm';
 import { Message } from './message.entity';
 import { User } from '../users/user.entity';
@@ -24,14 +23,7 @@ export class Chat {
   // --- Relations ---
 
   //User
-  @ManyToMany(() => User, (user) => user.chats, {
-    onDelete: 'CASCADE',
-  })
-  @JoinTable({
-    name: 'users_chats',
-    joinColumn: { name: 'chat_id', referencedColumnName: 'id' },
-    inverseJoinColumn: { name: 'user_id', referencedColumnName: 'id' },
-  })
+  @ManyToMany(() => User, (user) => user.chats, { onDelete: 'CASCADE' })
   users: User[];
 
   //Message
