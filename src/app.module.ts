@@ -9,6 +9,7 @@ import { AuctionModule } from './auction/auction.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TransactionModule } from './transaction/transaction.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { TransactionModule } from './transaction/transaction.module';
     CardModule,
     AuctionModule,
     TransactionModule,
+    ChatModule,
   ],
 })
 export class AppModule {}
