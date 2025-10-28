@@ -9,6 +9,11 @@ import {
   PaymentMethod,
   PaymentStatus,
 } from 'src/database/entities/transactions/payment_method.entity';
+import { TransactionType } from 'src/database/entities/transactions/transaction.entity';
+
+interface CompletedPaymentsSum {
+  total_deposit: number;
+}
 
 @Injectable()
 export class PaymentRepository extends AbstractRepository<Payment> {
@@ -69,5 +74,19 @@ export class PaymentRepository extends AbstractRepository<Payment> {
     await this.repository.update({ reference }, { status });
 
     return this.findOne({ reference });
+  }
+
+  public async findCompletedDepositsByUserId(
+    userId: number,
+  ): Promise<CompletedPaymentsSum | undefined> {
+    return this.repository.manager
+      .getRepository(Payment)
+      .createQueryBuilder('payment')
+      .innerJoin('payment.transaction', 'transaction')
+      .where('transaction.to_user_id = :userId', { userId })
+      .andWhere('transaction.type = :type', { type: TransactionType.DEPOSIT })
+      .andWhere('payment.status = :status', { status: PaymentStatus.COMPLETED })
+      .select('SUM(transaction.cp)', 'total_deposit')
+      .getRawOne();
   }
 }

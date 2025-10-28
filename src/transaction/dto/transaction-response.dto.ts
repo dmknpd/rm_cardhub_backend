@@ -3,6 +3,7 @@ import { Exclude, Expose, Type } from 'class-transformer';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
 import { TransactionType } from 'src/database/entities/transactions/transaction.entity';
 import { AuctionResponseDto } from 'src/auction/dto/auction-response.dto';
+import { PaymentResponseDto } from './payment-response.dto';
 
 @Exclude()
 export class TransactionResponseDto {
@@ -32,4 +33,8 @@ export class TransactionResponseDto {
   @Expose()
   @Type(() => AuctionResponseDto)
   auction?: AuctionResponseDto;
+
+  @Expose()
+  @Type(() => PaymentResponseDto)
+  payment?: PaymentResponseDto;
 }

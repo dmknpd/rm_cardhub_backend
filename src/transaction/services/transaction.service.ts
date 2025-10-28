@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 
@@ -6,7 +10,10 @@ import {
   Transaction,
   TransactionType,
 } from 'src/database/entities/transactions/transaction.entity';
-import { TransactionRepository } from '../repositories/transaction.repository';
+import {
+  AuctionTransactionSums,
+  TransactionRepository,
+} from '../repositories/transaction.repository';
 import { EntityManager } from 'typeorm';
 
 @Injectable()
@@ -95,6 +102,7 @@ export class TransactionService extends AbstractService<
       'auction',
       'toUser',
       'fromUser',
+      'payment',
     ]);
 
     if (
@@ -107,5 +115,22 @@ export class TransactionService extends AbstractService<
     }
 
     return transaction;
+  }
+
+  public async getAuctionTransactionsByUserId(
+    userId: number,
+  ): Promise<AuctionTransactionSums> {
+    const auctionTransactionSums =
+      await this.repository.findAuctionTransactionsByUserId(userId);
+
+    if (!auctionTransactionSums) {
+      throw new NotFoundException(`${this.entityName}s not found`);
+    }
+
+    return {
+      total_bids: Number(auctionTransactionSums.total_bids),
+      total_refunds: Number(auctionTransactionSums.total_refunds),
+      total_payments: Number(auctionTransactionSums.total_payments),
+    };
   }
 }

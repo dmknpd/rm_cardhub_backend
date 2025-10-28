@@ -11,6 +11,7 @@ import { CreateBidDto } from '../dto/bid.dto';
 import { AuctionService } from './auction.service';
 import { EntityManager } from 'typeorm';
 import { TransactionService } from 'src/transaction/services/transaction.service';
+import { UserService } from 'src/user/services/user.service';
 
 @Injectable()
 export class BidService extends AbstractService<Bid, BidRepository> {
@@ -18,6 +19,7 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     bidRepository: BidRepository,
     private readonly auctionService: AuctionService,
     private readonly transactionService: TransactionService,
+    private readonly userService: UserService,
   ) {
     super(bidRepository, 'Bid');
   }
@@ -51,6 +53,21 @@ export class BidService extends AbstractService<Bid, BidRepository> {
 
         if (auction.createdBy.id === userId) {
           throw new BadRequestException('You cannot bid on your own auction.');
+        }
+
+        //Validate Balance
+        const balance = await this.userService.getUserBalance(userId);
+
+        if (balance < amount) {
+          throw new BadRequestException(
+            `You don’t have enough balance to place this bid. You have ${balance}, but ${amount} is required.`,
+          );
+        }
+
+        if (auction.max_bid && amount > auction.max_bid) {
+          throw new BadRequestException(
+            `Your bid is too high. Maximum allowed bid for this auction is ${auction.max_bid}.`,
+          );
         }
 
         //Validate bid

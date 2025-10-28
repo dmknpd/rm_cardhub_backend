@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseIntPipe,
-  Patch,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
 
 import { UserService } from '../services/user.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -29,7 +21,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   @Get(':id')
   public async getUser(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: number,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const user = await this.userService.getById(id);
@@ -43,7 +35,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
   public async updateUser(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: number,
     @Body() dto: UpdateUserDto,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
@@ -58,7 +50,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch(':id/role')
   async setRole(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: number,
     @Body() dto: UpdateUserRoleDto,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
@@ -73,7 +65,7 @@ export class UserController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Patch(':id/rating')
   async setRating(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id') id: number,
     @Body() dto: UpdateUserRatingDto,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
@@ -82,6 +74,19 @@ export class UserController {
     return {
       message: 'User rating updated successfully',
       data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me/balance')
+  async getUserBalance(
+    @CurrentUser('userId') userId: number,
+  ): Promise<SuccessResponse<{ balance: number }>> {
+    const balance = await this.userService.getUserBalance(userId);
+
+    return {
+      message: 'Your balance fetched successfully',
+      data: { balance },
     };
   }
 }
