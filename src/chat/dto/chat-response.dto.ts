@@ -19,7 +19,4 @@ class UserInChatDto {
 
   @Expose()
   login: string;
-
-  @Expose()
-  email: string;
 }

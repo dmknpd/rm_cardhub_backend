@@ -25,8 +25,25 @@ export class ChatRepository extends AbstractRepository<Chat> {
       .having('COUNT(user.id) = 2')
       .andHaving('SUM(CASE WHEN user.id IN (:...ids) THEN 1 ELSE 0 END) = 2')
       .setParameter('ids', [userId, targetUserId])
+      .select('chat')
       .getOne();
 
     return chat;
+  }
+
+  public async findUsersChatsPaginated(
+    userId: number,
+    skip: number,
+    take: number,
+  ): Promise<[Chat[], number]> {
+    return this.repository
+      .createQueryBuilder('chat')
+      .innerJoin('chat.users', 'filterUser', 'filterUser.id = :userId', {
+        userId,
+      })
+      .leftJoinAndSelect('chat.users', 'user')
+      .skip(skip)
+      .take(take)
+      .getManyAndCount();
   }
 }

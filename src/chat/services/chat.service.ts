@@ -21,7 +21,7 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
 
   public async createChat(userId: number, targetUserId: number): Promise<Chat> {
     if (userId === targetUserId) {
-      throw new BadRequestException('Cannot create chat with yourself');
+      throw new BadRequestException('Cannot create Chat with yourself');
     }
 
     const isTargetUserExist = await this.userService.isExists({
@@ -40,12 +40,26 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     );
 
     if (chatExist) {
-      throw new AlreadyExistsException(this.entityName);
+      throw new AlreadyExistsException('Chat');
     }
 
     const chat = await this.create({
       users: [{ id: userId }, { id: targetUserId }],
     });
     return chat;
+  }
+
+  public async getUserChatsPaginated(
+    userId: number,
+    skip: number,
+    take: number,
+  ): Promise<[Chat[], number]> {
+    const userChatsPaginated = await this.repository.findUsersChatsPaginated(
+      userId,
+      skip,
+      take,
+    );
+
+    return userChatsPaginated;
   }
 }
