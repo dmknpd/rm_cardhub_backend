@@ -4,6 +4,7 @@ import {
   ManyToOne,
   JoinColumn,
   CreateDateColumn,
+  Column,
 } from 'typeorm';
 import { Chat } from './chat.entity';
 import { User } from '../users/user.entity';
@@ -12,6 +13,9 @@ import { User } from '../users/user.entity';
 export class Message {
   @PrimaryGeneratedColumn()
   id: number;
+
+  @Column({ type: 'text' })
+  content: string;
 
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
