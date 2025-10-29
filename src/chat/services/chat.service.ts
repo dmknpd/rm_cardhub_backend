@@ -71,6 +71,24 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     return userChatsPaginated;
   }
 
+  public async getChatWithUsersById(
+    chatId: number,
+    userId: number,
+  ): Promise<Chat> {
+    const userChat = await this.repository.findChatWithUsersById(chatId);
+
+    if (!userChat) {
+      throw new NotFoundException(`Chat with id ${chatId} not found`);
+    }
+
+    if (!userChat.users.some((user) => user.id === userId)) {
+      throw new ForbiddenException(`This Chat does not belong to you`);
+    }
+
+    return userChat;
+  }
+
+  //TODO: probably need to delete
   public async getUserChatWithMessages(
     chatId: number,
     userId: number,
@@ -89,7 +107,7 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
   }
 
   async deleteUserChat(chatId: number, userId: number): Promise<void> {
-    const userChat = await this.getUserChatWithMessages(chatId, userId);
+    const userChat = await this.getChatWithUsersById(chatId, userId);
 
     await this.deleteById(userChat.id);
   }

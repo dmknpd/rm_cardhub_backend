@@ -64,4 +64,8 @@ export class ChatRepository extends AbstractRepository<Chat> {
       'messages.sender',
     ]);
   }
+
+  public async findChatWithUsersById(userChatId: number): Promise<Chat | null> {
+    return this.findOne({ id: userChatId }, ['users']);
+  }
 }
