@@ -5,7 +5,6 @@ import {
   Get,
   Param,
   Post,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -13,10 +12,7 @@ import { ChatService } from '../services/chat.service';
 import { ChatResponseDto } from '../dto/chat-response.dto';
 import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import {
-  PaginatedSuccessResponse,
-  SuccessResponse,
-} from 'src/common/types/success-response';
+import { SuccessResponse } from 'src/common/types/success-response';
 import { CreateChatDto } from '../dto/chat.dto';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
@@ -35,54 +31,22 @@ export class ChatController {
     const newChat = await this.chatService.createChat(userId, dto.targetUserId);
 
     return {
-      message: `Chat created successfully`,
+      message: 'Chat created successfully',
       data: transformToDto(ChatResponseDto, newChat, role),
     };
   }
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  public async getUserChatsPaginated(
+  public async getUserChats(
     @CurrentUser('userId') userId: number,
     @CurrentUser('role') role: UserRole,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 20,
-  ): Promise<PaginatedSuccessResponse<ChatResponseDto>> {
-    const skip = (page - 1) * limit;
-
-    const [userChats, total] = await this.chatService.getUserChatsPaginated(
-      userId,
-      skip,
-      limit,
-    );
-
-    return {
-      message: 'Chats fetched successfully',
-      data: transformToDto(ChatResponseDto, userChats, role),
-      pagination: {
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
-      },
-    };
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Get(':chatId')
-  public async getUserChatById(
-    @CurrentUser('userId') userId: number,
-    @CurrentUser('role') role: UserRole,
-    @Param('chatId') chatId: number,
   ): Promise<SuccessResponse<ChatResponseDto>> {
-    const userChat = await this.chatService.getUserChatWithMessages(
-      chatId,
-      userId,
-    );
+    const userChats = await this.chatService.getUserChats(userId);
 
     return {
-      message: `Chat fetched successfully`,
-      data: transformToDto(ChatResponseDto, userChat, role),
+      message: 'User Chats fetched successfully',
+      data: transformToDto(ChatResponseDto, userChats, role),
     };
   }
 
