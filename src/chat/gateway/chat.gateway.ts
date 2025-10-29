@@ -16,15 +16,13 @@ import { ChatService } from '../services/chat.service';
 import { Logger, UseGuards } from '@nestjs/common';
 import { WsJwtGuard } from 'src/common/guards/ws-auth.guard';
 import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
-
-interface JoinChatDto {
-  chatId: number;
-}
-
-interface LoadMoreMessagesDto {
-  chatId: number;
-  skip: number;
-}
+import {
+  CreateMessageDto,
+  DeleteMessageDto,
+  LoadMoreMessagesDto,
+  UpdateMessageDto,
+} from '../dto/message.dto';
+import { JoinChatDto } from '../dto/chat.dto';
 
 config();
 const configService = new ConfigService();
@@ -61,14 +59,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('joinChat')
-  async handleJoinChat(
+  public async handleJoinChat(
     @MessageBody() data: JoinChatDto,
-    @ConnectedSocket() client: Socket,
     @WsCurrentUser('userId') userId: number,
+    @ConnectedSocket() client: Socket,
   ) {
-    try {
-      const { chatId } = data;
+    const { chatId } = data;
 
+    try {
       await this.chatService.getChatWithUsersById(chatId, userId);
 
       const [messages, total] =
@@ -91,22 +89,21 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error) {
       //TODO: add Custom WsException
       return {
-        event: 'error',
-        data: { message: error.message },
+        message: error.message,
       };
     }
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('loadMoreMessages')
-  async handleLoadMoreMessages(
+  public async handleLoadMoreMessages(
     @MessageBody() data: LoadMoreMessagesDto,
-    @ConnectedSocket() client: Socket,
     @WsCurrentUser('userId') userId: number,
+    @ConnectedSocket() client: Socket,
   ) {
-    try {
-      const { chatId, skip } = data;
+    const { chatId, skip } = data;
 
+    try {
       await this.chatService.getChatWithUsersById(chatId, userId);
 
       const [messages, total] =
@@ -116,8 +113,6 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           this.MESSAGE_LIMIT,
         );
 
-      await client.join(`chat_${chatId}`);
-
       client.emit('loadMoreMessages', {
         chatId,
         messages,
@@ -126,13 +121,96 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       });
 
       this.logger.log(
-        `User ${userId} loaded more messages for chat ${data.chatId}, skip: ${data.skip}`,
+        `User ${userId} loaded more messages for chat ${chatId}, skip: ${skip}`,
       );
     } catch (error) {
       //TODO: add Custom WsException
       return {
-        event: 'error',
-        data: { message: error.message },
+        message: error.message,
+      };
+    }
+  }
+
+  // --- Messages ---
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('sendMessage')
+  public async handleSendMessage(
+    @MessageBody() data: CreateMessageDto,
+    @WsCurrentUser('userId') userId: number,
+  ) {
+    const { chatId, content } = data;
+
+    try {
+      const message = await this.messageService.createMessage(
+        chatId,
+        userId,
+        content,
+      );
+
+      this.server.to(`chat_${chatId}`).emit('newMessage', {
+        chatId,
+        message,
+      });
+
+      this.logger.log(`User ${userId} sent message to chat ${chatId}`);
+    } catch (error) {
+      //TODO: add Custom WsException
+      return {
+        message: error.message,
+      };
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('updateMessage')
+  public async handleUpdateMessage(
+    @MessageBody() data: UpdateMessageDto,
+    @WsCurrentUser('userId') userId: number,
+  ) {
+    const { chatId, messageId, content } = data;
+
+    try {
+      const updatedMessage = await this.messageService.updateMessage(
+        messageId,
+        userId,
+        content,
+      );
+
+      this.server.to(`chat_${chatId}`).emit('messageUpdated', {
+        chatId,
+        message: updatedMessage,
+      });
+
+      this.logger.log(
+        `User ${userId} update message ${messageId} in chat ${chatId}`,
+      );
+    } catch (error) {
+      //TODO: add Custom WsException
+      return {
+        message: error.message,
+      };
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('deleteMessage')
+  public async handleDeleteMessage(
+    @MessageBody() data: DeleteMessageDto,
+    @WsCurrentUser('userId') userId: number,
+  ) {
+    const { chatId, messageId } = data;
+
+    try {
+      await this.messageService.deleteUserMessage(messageId, userId);
+
+      this.server.to(`chat_${chatId}`).emit('messageDeleted', {
+        chatId,
+        messageId,
+      });
+    } catch (error) {
+      //TODO: add Custom WsException
+      return {
+        message: error.message,
       };
     }
   }
