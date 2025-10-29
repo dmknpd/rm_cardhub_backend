@@ -13,4 +13,19 @@ export class MessageRepository extends AbstractRepository<Message> {
   ) {
     super(repository);
   }
+
+  public async findChatMessagesPaginated(
+    chatId: number,
+    skip: number,
+    take: number,
+  ): Promise<[Message[], number]> {
+    return this.repository
+      .createQueryBuilder('message')
+      .innerJoin('message.chat', 'chat', 'chat.id = :chatId', { chatId })
+      .leftJoinAndSelect('message.sender', 'user')
+      .orderBy('message.createdAt', 'DESC')
+      .skip(skip)
+      .take(take)
+      .getManyAndCount();
+  }
 }

@@ -39,4 +39,15 @@ export class MessageService extends AbstractService<
 
     return this.repository.update(messageId, { content });
   }
+
+  public async getChatMessagesPaginated(
+    chatId: number,
+    skip: number,
+    take: number,
+  ): Promise<[Message[], number]> {
+    const chatMessagesPaginated =
+      await this.repository.findChatMessagesPaginated(chatId, skip, take);
+
+    return chatMessagesPaginated;
+  }
 }
