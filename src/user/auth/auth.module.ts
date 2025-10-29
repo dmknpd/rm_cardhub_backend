@@ -7,7 +7,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 
 import { UserRefreshToken } from 'src/database/entities/users/user_refresh_token.entity';
-import { JwtStrategy } from './strategies/jwt.strategy';
+import { JwtStrategy } from '../../common/strategies/jwt.strategy';
 import { TokenService } from './services/token.service';
 import { TokenRepository } from './repositories/token.repository';
 import { UserModule } from '../user.module';
@@ -29,5 +29,6 @@ import { UserModule } from '../user.module';
   ],
   controllers: [AuthController],
   providers: [AuthService, TokenService, TokenRepository, JwtStrategy],
+  exports: [JwtModule],
 })
 export class AuthModule {}

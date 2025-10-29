@@ -10,9 +10,10 @@ import { UserModule } from 'src/user/user.module';
 import { MessageController } from './controllers/message.controller';
 import { MessageService } from './services/message.service';
 import { MessageRepository } from './repositories/message.repository';
+import { AuthModule } from 'src/user/auth/auth.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Chat, Message]), UserModule],
+  imports: [TypeOrmModule.forFeature([Chat, Message]), UserModule, AuthModule],
   controllers: [ChatController, MessageController],
   providers: [ChatService, ChatRepository, MessageService, MessageRepository],
   exports: [],
