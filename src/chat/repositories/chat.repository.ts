@@ -47,6 +47,16 @@ export class ChatRepository extends AbstractRepository<Chat> {
       .getManyAndCount();
   }
 
+  public async findUsersChats(userId: number): Promise<Chat[]> {
+    return this.repository
+      .createQueryBuilder('chat')
+      .innerJoin('chat.users', 'filterUser', 'filterUser.id = :userId', {
+        userId,
+      })
+      .leftJoinAndSelect('chat.users', 'user')
+      .getMany();
+  }
+
   public async findByIdWithMessages(userChatId: number): Promise<Chat | null> {
     return this.findOne({ id: userChatId }, [
       'messages',

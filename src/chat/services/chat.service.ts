@@ -65,6 +65,12 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     return userChatsPaginated;
   }
 
+  public async getUserChats(userId: number): Promise<Chat[]> {
+    const userChatsPaginated = await this.repository.findUsersChats(userId);
+
+    return userChatsPaginated;
+  }
+
   public async getUserChatWithMessages(
     chatId: number,
     userId: number,
