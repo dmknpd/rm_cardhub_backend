@@ -18,7 +18,7 @@ export class MessageService extends AbstractService<
   }
 
   public async createMessage(chatId: number, userId: number, content: string) {
-    await this.chatService.getUserChatWithMessages(chatId, userId);
+    await this.chatService.getChatWithUsersById(chatId, userId);
 
     const message = await this.repository.create({
       chat: { id: chatId },
