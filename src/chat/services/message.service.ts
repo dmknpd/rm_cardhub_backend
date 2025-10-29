@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Message } from 'src/database/entities/chats/message.entity';
@@ -30,12 +30,11 @@ export class MessageService extends AbstractService<
   }
 
   public async updateMessage(
-    chatId: number,
-    userId: number,
     messageId: number,
+    userId: number,
     content: string,
   ) {
-    await this.chatService.getUserChatWithMessages(chatId, userId);
+    await this.getUserMessage(messageId, userId);
 
     return this.repository.update(messageId, { content });
   }
@@ -49,5 +48,24 @@ export class MessageService extends AbstractService<
       await this.repository.findChatMessagesPaginated(chatId, skip, take);
 
     return chatMessagesPaginated;
+  }
+
+  public async getUserMessage(messageId: number, userId: number) {
+    const message = await this.getById(messageId, ['sender']);
+
+    if (message.sender.id !== userId) {
+      throw new ForbiddenException(`This message does not belong to you`);
+    }
+
+    return message;
+  }
+
+  public async deleteUserMessage(
+    messageId: number,
+    userId: number,
+  ): Promise<void> {
+    await this.getUserMessage(messageId, userId);
+
+    await this.deleteById(messageId);
   }
 }
