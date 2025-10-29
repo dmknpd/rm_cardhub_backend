@@ -5,6 +5,7 @@ import { DefaultEventsMap, Socket } from 'socket.io';
 import { WsException } from '@nestjs/websockets';
 
 import { DecodedTokenData, JwtPayload } from 'src/user/auth/types/jwt';
+import { AuthRequest } from '../types/auth-request';
 
 @Injectable()
 export class WsJwtGuard implements CanActivate {
@@ -21,7 +22,7 @@ export class WsJwtGuard implements CanActivate {
           DefaultEventsMap,
           DefaultEventsMap,
           DefaultEventsMap,
-          { user: DecodedTokenData }
+          AuthRequest
         >
       >();
     const token = this.extractTokenFromHeader(client);
