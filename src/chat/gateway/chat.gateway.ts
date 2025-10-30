@@ -7,13 +7,12 @@ import {
   SubscribeMessage,
   MessageBody,
   ConnectedSocket,
+  WsException,
 } from '@nestjs/websockets';
 import { Socket } from 'socket.io';
 import { config } from 'dotenv';
 import { Server } from 'socket.io';
-import { MessageService } from '../services/message.service';
-import { ChatService } from '../services/chat.service';
-import { Logger, UseGuards } from '@nestjs/common';
+import { Logger, UseFilters, UseGuards, UsePipes } from '@nestjs/common';
 import { WsJwtGuard } from 'src/common/guards/ws-auth.guard';
 import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
 import {
@@ -23,6 +22,9 @@ import {
   UpdateMessageDto,
 } from '../dto/message.dto';
 import { JoinChatDto } from '../dto/chat.dto';
+import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
+import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
+import { ChatGatewayService } from '../services/chat-gateway.service';
 
 config();
 const configService = new ConfigService();
@@ -34,17 +36,15 @@ const configService = new ConfigService();
   },
   namespace: '/chat',
 })
+@UseFilters(WsAllExceptionsFilter)
+@UsePipes(GlobalValidationPipe)
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(ChatGateway.name);
-  private readonly MESSAGE_LIMIT = 20;
 
   @WebSocketServer()
   server: Server;
 
-  constructor(
-    private readonly chatService: ChatService,
-    private readonly messageService: MessageService,
-  ) {}
+  constructor(private readonly chatGatewayService: ChatGatewayService) {}
 
   handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
@@ -52,10 +52,38 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
+
+    this.chatGatewayService.clearSessionBySocket(client.id);
   }
 
-  //TODO: WsException handle
-  //TODO: onlineUser
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('setOnline')
+  public handleSetOnline(
+    @WsCurrentUser('userId') userId: number,
+    @ConnectedSocket() client: Socket,
+  ) {
+    try {
+      this.chatGatewayService.setUserOnline(userId, client.id);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to set user online';
+      throw new WsException(message);
+    }
+  }
+
+  //TODO make auto
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('getOnlineUsers')
+  public handleGetOnlineUsers(@ConnectedSocket() client: Socket) {
+    try {
+      const onlineUsers = this.chatGatewayService.getOnlineUsers();
+      client.emit('onlineUsers', onlineUsers);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to get online users';
+      throw new WsException(message);
+    }
+  }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('joinChat')
@@ -67,30 +95,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId } = data;
 
     try {
-      await this.chatService.getChatWithUsersById(chatId, userId);
-
-      const [messages, total] =
-        await this.messageService.getChatMessagesPaginated(
-          chatId,
-          0,
-          this.MESSAGE_LIMIT,
-        );
-
-      await client.join(`chat_${chatId}`);
-
-      client.emit('joinChat', {
+      const result = await this.chatGatewayService.processJoinChat(
         chatId,
-        messages,
-        total,
-        hasMore: total > this.MESSAGE_LIMIT,
-      });
+        userId,
+        client,
+      );
+
+      client.emit('joinChat', result);
 
       this.logger.log(`User ${userId} joined chat ${chatId}`);
     } catch (error) {
-      //TODO: add Custom WsException
-      return {
-        message: error.message,
-      };
+      const message =
+        error instanceof Error ? error.message : 'Failed to join chat';
+      throw new WsException(message);
     }
   }
 
@@ -104,30 +121,21 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, skip } = data;
 
     try {
-      await this.chatService.getChatWithUsersById(chatId, userId);
-
-      const [messages, total] =
-        await this.messageService.getChatMessagesPaginated(
-          chatId,
-          skip,
-          this.MESSAGE_LIMIT,
-        );
-
-      client.emit('loadMoreMessages', {
+      const result = await this.chatGatewayService.processLoadMoreMessages(
         chatId,
-        messages,
-        total,
-        hasMore: skip + messages.length < total,
-      });
+        userId,
+        skip,
+      );
+
+      client.emit('loadMoreMessages', result);
 
       this.logger.log(
         `User ${userId} loaded more messages for chat ${chatId}, skip: ${skip}`,
       );
     } catch (error) {
-      //TODO: add Custom WsException
-      return {
-        message: error.message,
-      };
+      const message =
+        error instanceof Error ? error.message : 'Failed to load more messages';
+      throw new WsException(message);
     }
   }
 
@@ -141,23 +149,27 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, content } = data;
 
     try {
-      const message = await this.messageService.createMessage(
-        chatId,
-        userId,
-        content,
-      );
+      const { message, shouldNotify, recipientSocketIds } =
+        await this.chatGatewayService.processSendMessages(
+          chatId,
+          userId,
+          content,
+        );
 
-      this.server.to(`chat_${chatId}`).emit('newMessage', {
-        chatId,
-        message,
-      });
+      this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
+      if (shouldNotify && recipientSocketIds?.length) {
+        recipientSocketIds.forEach((socketId) => {
+          this.server
+            .to(socketId)
+            .emit('newMessageNotification', { chatId: data.chatId, message });
+        });
+      }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
     } catch (error) {
-      //TODO: add Custom WsException
-      return {
-        message: error.message,
-      };
+      const message =
+        error instanceof Error ? error.message : 'Failed to send message';
+      throw new WsException(message);
     }
   }
 
@@ -170,7 +182,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, messageId, content } = data;
 
     try {
-      const updatedMessage = await this.messageService.updateMessage(
+      const { message } = await this.chatGatewayService.processUpdateMessage(
         messageId,
         userId,
         content,
@@ -178,17 +190,16 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       this.server.to(`chat_${chatId}`).emit('messageUpdated', {
         chatId,
-        message: updatedMessage,
+        message,
       });
 
       this.logger.log(
         `User ${userId} update message ${messageId} in chat ${chatId}`,
       );
     } catch (error) {
-      //TODO: add Custom WsException
-      return {
-        message: error.message,
-      };
+      const message =
+        error instanceof Error ? error.message : 'Failed to update message';
+      throw new WsException(message);
     }
   }
 
@@ -201,17 +212,16 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, messageId } = data;
 
     try {
-      await this.messageService.deleteUserMessage(messageId, userId);
+      await this.chatGatewayService.processDeleteMessage(messageId, userId);
 
       this.server.to(`chat_${chatId}`).emit('messageDeleted', {
         chatId,
         messageId,
       });
     } catch (error) {
-      //TODO: add Custom WsException
-      return {
-        message: error.message,
-      };
+      const message =
+        error instanceof Error ? error.message : 'Failed to delete message';
+      throw new WsException(message);
     }
   }
 }
