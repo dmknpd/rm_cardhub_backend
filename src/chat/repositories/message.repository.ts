@@ -23,7 +23,7 @@ export class MessageRepository extends AbstractRepository<Message> {
       .createQueryBuilder('message')
       .innerJoin('message.chat', 'chat', 'chat.id = :chatId', { chatId })
       .leftJoinAndSelect('message.sender', 'user')
-      .orderBy('message.createdAt', 'DESC')
+      .orderBy('message.created_at', 'DESC')
       .skip(skip)
       .take(take)
       .getManyAndCount();
