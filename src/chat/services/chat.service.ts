@@ -66,26 +66,28 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
   }
 
   public async getUserChats(userId: number): Promise<Chat[]> {
-    const userChatsPaginated = await this.repository.findUsersChats(userId);
+    const userChats = await this.repository.findUsersChats(userId);
 
-    return userChatsPaginated;
+    return userChats;
   }
 
   public async getChatWithUsersById(
     chatId: number,
     userId: number,
   ): Promise<Chat> {
-    const userChat = await this.repository.findChatWithUsersById(chatId);
+    const chat = await this.repository.findChatWithUsersById(chatId);
 
-    if (!userChat) {
+    if (!chat) {
       throw new NotFoundException(`Chat with id ${chatId} not found`);
     }
 
-    if (!userChat.users.some((user) => user.id === userId)) {
+    const isMember = chat.users.some((user) => user.id === userId);
+
+    if (!isMember) {
       throw new ForbiddenException(`This Chat does not belong to you`);
     }
 
-    return userChat;
+    return chat;
   }
 
   async deleteUserChat(chatId: number, userId: number): Promise<void> {
