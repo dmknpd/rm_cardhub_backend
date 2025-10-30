@@ -26,17 +26,17 @@ export class MessageService extends AbstractService<
       content,
     });
 
-    return message;
+    return this.getUserMessage(message.id, userId);
   }
 
   public async updateMessage(
     messageId: number,
     userId: number,
     content: string,
-  ) {
+  ): Promise<Message> {
     await this.getUserMessage(messageId, userId);
 
-    return this.repository.update(messageId, { content });
+    return this.update(messageId, { content });
   }
 
   public async getChatMessagesPaginated(
