@@ -135,8 +135,11 @@ export class AuctionService extends AbstractService<
       if (highestBid?.user) {
         const winner = highestBid.user;
 
-        userCard.user = winner;
-        userCard.obtained_at = new Date();
+        await this.userCardService.changeUserCardOwnerWithManager(
+          manager,
+          userCard,
+          winner,
+        );
 
         await this.transactionService.createAuctionPaymentTransactionWithManager(
           manager,
@@ -145,8 +148,6 @@ export class AuctionService extends AbstractService<
           auction.createdBy.id,
           auctionId,
         );
-
-        await manager.save(userCard);
 
         console.log(
           `Transferring card ${userCard.id} to user ${winner.id} for auction ${auctionId}`,
