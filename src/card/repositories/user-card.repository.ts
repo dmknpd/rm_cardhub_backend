@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { UserCard } from 'src/database/entities/users/user_card.entity';
@@ -58,5 +58,19 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     cardId: number,
   ): Promise<boolean> {
     return this.isExists({ user: { id: userId }, card: { id: cardId } });
+  }
+
+  public async updateUserCardOwnerWithManager(
+    manager: EntityManager,
+    userCardId: number,
+    userId: number,
+  ): Promise<boolean> {
+    const result = await manager.update(
+      UserCard,
+      { id: userCardId },
+      { user: { id: userId }, obtained_at: new Date() },
+    );
+
+    return (result.affected ?? 0) > 0;
   }
 }

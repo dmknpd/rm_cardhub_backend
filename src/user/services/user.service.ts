@@ -6,7 +6,7 @@ import { User, UserRole } from 'src/database/entities/users/user.entity';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 import { UserRepository } from '../repositories/user.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
-import { DeepPartial } from 'typeorm';
+import { DeepPartial, EntityManager } from 'typeorm';
 import { UpdateUserDto } from '../dto/update-user.dto';
 import { TransactionService } from 'src/transaction/services/transaction.service';
 import { PaymentService } from 'src/transaction/services/payment.service';
@@ -127,6 +127,36 @@ export class UserService extends AbstractService<User, UserRepository> {
     const newRating = Math.max(0, user.rating - amount);
 
     return this.update(userId, { rating: newRating });
+  }
+
+  public async incrementRatingWithManager(
+    manager: EntityManager,
+    user: User,
+    amount: number,
+  ): Promise<boolean> {
+    const userId = user.id;
+    const newRating = user.rating + amount;
+
+    return this.repository.updateUserRatingWithManager(
+      manager,
+      userId,
+      newRating,
+    );
+  }
+
+  public async decrementRatingWithManager(
+    manager: EntityManager,
+    user: User,
+    amount: number,
+  ): Promise<boolean> {
+    const userId = user.id;
+    const newRating = Math.max(0, user.rating - amount);
+
+    return this.repository.updateUserRatingWithManager(
+      manager,
+      userId,
+      newRating,
+    );
   }
 
   // --- Balance ---

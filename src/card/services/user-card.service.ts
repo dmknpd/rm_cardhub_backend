@@ -9,6 +9,8 @@ import { UserCard } from 'src/database/entities/users/user_card.entity';
 import { UserCardRepository } from '../../card/repositories/user-card.repository';
 import { CardService } from '../../card/services/card.service';
 import { UserService } from 'src/user/services/user.service';
+import { EntityManager } from 'typeorm';
+import { User } from 'src/database/entities/users/user.entity';
 
 @Injectable()
 export class UserCardService extends AbstractService<
@@ -36,11 +38,14 @@ export class UserCardService extends AbstractService<
       throw new BadRequestException('User already owns this card');
     }
 
-    const userCard = this.create({
+    const userCard = await this.create({
       user,
       card,
       obtained_at: new Date(),
     });
+
+    const cardRatingValue = this.cardService.getCardRatingValue(card.rarity);
+    await this.userService.incrementRating(userId, cardRatingValue);
 
     return userCard;
   }
@@ -63,6 +68,11 @@ export class UserCardService extends AbstractService<
 
   async removeUserCard(userId: number, userCardId: number): Promise<void> {
     const userCard = await this.getUserCardWithCard(userId, userCardId);
+
+    const rarity = userCard.card.rarity;
+
+    const cardRatingValue = this.cardService.getCardRatingValue(rarity);
+    await this.userService.decrementRating(userId, cardRatingValue);
 
     await this.deleteById(userCard.id);
   }
@@ -108,5 +118,43 @@ export class UserCardService extends AbstractService<
 
   public async userHasCard(userId: number, cardId: number): Promise<boolean> {
     return this.repository.existsByUserAndCard(userId, cardId);
+  }
+
+  public async changeUserCardOwnerWithManager(
+    manager: EntityManager,
+    userCard: UserCard,
+    newOwner: User,
+  ): Promise<boolean> {
+    const userCardId = userCard.id;
+    const cardRarity = userCard.card.rarity;
+    const oldOwner = userCard.user;
+
+    const newOwnerId = newOwner.id;
+
+    const cardRatingValue = this.cardService.getCardRatingValue(cardRarity);
+
+    const updatedUserCard =
+      await this.repository.updateUserCardOwnerWithManager(
+        manager,
+        userCardId,
+        newOwnerId,
+      );
+
+    if (!updatedUserCard) {
+      return false;
+    }
+
+    await this.userService.decrementRatingWithManager(
+      manager,
+      oldOwner,
+      cardRatingValue,
+    );
+    await this.userService.incrementRatingWithManager(
+      manager,
+      newOwner,
+      cardRatingValue,
+    );
+
+    return updatedUserCard;
   }
 }
