@@ -153,10 +153,7 @@ export class UserCardService extends AbstractService<
     const userCardId = userCard.id;
     const cardRarity = userCard.card.rarity;
     const oldOwner = userCard.user;
-
     const newOwnerId = newOwner.id;
-
-    const cardRatingValue = this.cardService.getCardRatingValue(cardRarity);
 
     const updatedUserCard =
       await this.repository.updateUserCardOwnerWithManager(
@@ -165,9 +162,8 @@ export class UserCardService extends AbstractService<
         newOwnerId,
       );
 
-    if (!updatedUserCard) {
-      return false;
-    }
+    //Card Rating
+    const cardRatingValue = this.cardService.getCardRatingValue(cardRarity);
 
     await this.userService.decrementRatingWithManager(
       manager,
@@ -178,6 +174,18 @@ export class UserCardService extends AbstractService<
       manager,
       newOwner,
       cardRatingValue,
+    );
+
+    //Card Set Rating
+    await this.cardSetService.handleRemovedCardFromSetWithManager(
+      manager,
+      oldOwner,
+      userCardId,
+    );
+    await this.cardSetService.handleCompletedCardSetsWithManager(
+      manager,
+      newOwner,
+      userCardId,
     );
 
     return updatedUserCard;

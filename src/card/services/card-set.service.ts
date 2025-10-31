@@ -17,6 +17,8 @@ import { CardService } from './card.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 import { UserCardService } from './user-card.service';
 import { UserService } from 'src/user/services/user.service';
+import { EntityManager } from 'typeorm';
+import { User } from 'src/database/entities/users/user.entity';
 
 @Injectable()
 export class CardSetService extends AbstractService<
@@ -143,6 +145,22 @@ export class CardSetService extends AbstractService<
     await this.updateSetBonuses(userId, cardId, 'decrement');
   }
 
+  public async handleCompletedCardSetsWithManager(
+    manager: EntityManager,
+    user: User,
+    cardId: number,
+  ): Promise<void> {
+    await this.updateSetBonusesWithManager(manager, user, cardId, 'increment');
+  }
+
+  public async handleRemovedCardFromSetWithManager(
+    manager: EntityManager,
+    user: User,
+    cardId: number,
+  ): Promise<void> {
+    await this.updateSetBonusesWithManager(manager, user, cardId, 'decrement');
+  }
+
   // --- Check User Card Set ---
   public async getSetsCompletedWithCard(
     userId: number,
@@ -183,23 +201,96 @@ export class CardSetService extends AbstractService<
     cardId: number,
     action: 'increment' | 'decrement',
   ): Promise<void> {
-    const completedSets = await this.getSetsCompletedWithCard(userId, cardId);
+    const sets = await this.getCardSetsByCardId(cardId);
 
-    if (!completedSets.length) return;
+    if (sets.length === 0) return;
 
-    for (const set of completedSets) {
-      const { name, bonus_rating } = set;
+    const userCardIds = await this.userCardService.getUserCardsIds(userId);
+
+    for (const set of sets) {
+      const setCardIds = set.cards.map((card) => card.id);
 
       if (action === 'increment') {
-        await this.userService.incrementRating(userId, bonus_rating);
-        console.log(
-          `✅ User ${userId} completed card set "${name}" (+${bonus_rating} rating)`,
+        const setWillBeCompleted = setCardIds.every(
+          (id) => id === cardId || userCardIds.includes(id),
         );
+
+        if (setWillBeCompleted) {
+          await this.userService.incrementRating(userId, set.bonus_rating);
+          console.log(
+            `User ${userId} completed set "${set.name}" (+${set.bonus_rating} rating)`,
+          );
+        }
       } else if (action === 'decrement') {
-        await this.userService.decrementRating(userId, bonus_rating);
-        console.log(
-          `❌ User ${userId} removed card from set "${name}" (-${bonus_rating} rating)`,
+        const setWasCompleted = setCardIds.every((id) =>
+          userCardIds.includes(id),
         );
+        const setWillBeCompleted = setCardIds
+          .filter((id) => id !== cardId)
+          .every((id) => userCardIds.includes(id));
+
+        const setIsBroken = setWasCompleted && !setWillBeCompleted;
+
+        if (setIsBroken) {
+          await this.userService.decrementRating(userId, set.bonus_rating);
+          console.log(
+            `User ${userId} broke set "${set.name}" (-${set.bonus_rating} rating)`,
+          );
+        }
+      }
+    }
+  }
+
+  private async updateSetBonusesWithManager(
+    manager: EntityManager,
+    user: User,
+    cardId: number,
+    action: 'increment' | 'decrement',
+  ): Promise<void> {
+    const sets = await this.getCardSetsByCardId(cardId);
+
+    if (sets.length === 0) return;
+
+    const userCardIds = await this.userCardService.getUserCardsIds(user.id);
+
+    for (const set of sets) {
+      const setCardIds = set.cards.map((card) => card.id);
+
+      if (action === 'increment') {
+        const setWillBeCompleted = setCardIds.every(
+          (id) => id === cardId || userCardIds.includes(id),
+        );
+
+        if (setWillBeCompleted) {
+          await this.userService.incrementRatingWithManager(
+            manager,
+            user,
+            set.bonus_rating,
+          );
+          console.log(
+            `User ${user.id} completed set "${set.name}" (+${set.bonus_rating} rating)`,
+          );
+        }
+      } else if (action === 'decrement') {
+        const setWasCompleted = setCardIds.every((id) =>
+          userCardIds.includes(id),
+        );
+        const setWillBeCompleted = setCardIds
+          .filter((id) => id !== cardId)
+          .every((id) => userCardIds.includes(id));
+
+        const setIsBroken = setWasCompleted && !setWillBeCompleted;
+
+        if (setIsBroken) {
+          await this.userService.decrementRatingWithManager(
+            manager,
+            user,
+            set.bonus_rating,
+          );
+          console.log(
+            `User ${user.id} broke set "${set.name}" (-${set.bonus_rating} rating)`,
+          );
+        }
       }
     }
   }
