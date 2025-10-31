@@ -1,4 +1,4 @@
-import { Card } from 'src/database/entities/cards/card.entity';
+import { Card, CardRarity } from 'src/database/entities/cards/card.entity';
 import { CardRepository } from '../repositories/card.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
@@ -31,5 +31,15 @@ export class CardService extends AbstractService<Card, CardRepository> {
 
   public async getByIdWithDetails(id: number): Promise<Card> {
     return super.getByIdWithDetails(id, ['location', 'episodes']);
+  }
+
+  public getCardRatingValue(rarity: CardRarity): number {
+    const ratingMap: Record<CardRarity, number> = {
+      [CardRarity.COMMON]: 10,
+      [CardRarity.RARE]: 20,
+      [CardRarity.EPIC]: 50,
+      [CardRarity.LEGENDARY]: 100,
+    };
+    return ratingMap[rarity];
   }
 }
