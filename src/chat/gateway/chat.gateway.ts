@@ -54,6 +54,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.logger.log(`Client disconnected: ${client.id}`);
 
     this.chatGatewayService.clearSessionBySocket(client.id);
+
+    const onlineUsers = this.chatGatewayService.getOnlineUsers();
+    this.server.emit('onlineUsers', onlineUsers);
   }
 
   @UseGuards(WsJwtGuard)
@@ -64,6 +67,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {
     try {
       this.chatGatewayService.setUserOnline(userId, client.id);
+
+      const onlineUsers = this.chatGatewayService.getOnlineUsers();
+
+      this.server.emit('onlineUsers', onlineUsers);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to set user online';
@@ -71,20 +78,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  //TODO make auto
-  @UseGuards(WsJwtGuard)
-  @SubscribeMessage('getOnlineUsers')
-  public handleGetOnlineUsers(@ConnectedSocket() client: Socket) {
-    try {
-      const onlineUsers = this.chatGatewayService.getOnlineUsers();
-      client.emit('onlineUsers', onlineUsers);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to get online users';
-      throw new WsException(message);
-    }
-  }
-
+  // --- Chat Room ---
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('joinChat')
   public async handleJoinChat(

@@ -100,8 +100,9 @@ export class ChatGatewayService {
 
     if (session?.currentChatId && session.currentChatId !== chatId) {
       await client.leave(`chat_${session.currentChatId}`);
-      this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
       session.currentChatId = null;
+
+      this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
     }
   }
 
