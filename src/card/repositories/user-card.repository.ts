@@ -60,6 +60,19 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     return this.isExists({ user: { id: userId }, card: { id: cardId } });
   }
 
+  public async existsByUserAndCardWithManager(
+    manager: EntityManager,
+    userId: number,
+    cardId: number,
+  ): Promise<boolean> {
+    return manager.exists(UserCard, {
+      where: {
+        user: { id: userId },
+        card: { id: cardId },
+      },
+    });
+  }
+
   public async updateUserCardOwnerWithManager(
     manager: EntityManager,
     userCardId: number,

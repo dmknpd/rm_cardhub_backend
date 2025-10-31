@@ -117,7 +117,23 @@ export class UserCardService extends AbstractService<
   }
 
   public async userHasCard(userId: number, cardId: number): Promise<boolean> {
-    return this.repository.existsByUserAndCard(userId, cardId);
+    const existing = await this.repository.existsByUserAndCard(userId, cardId);
+
+    return existing;
+  }
+
+  public async userHasCardWithManager(
+    manager: EntityManager,
+    userId: number,
+    cardId: number,
+  ): Promise<boolean> {
+    const existing = await this.repository.existsByUserAndCardWithManager(
+      manager,
+      userId,
+      cardId,
+    );
+
+    return existing;
   }
 
   public async changeUserCardOwnerWithManager(
