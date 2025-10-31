@@ -27,6 +27,6 @@ export class WsAllExceptionsFilter implements WsExceptionFilter {
 
     this.logger.error('WS Exception:', message);
 
-    client.emit('error', message);
+    client.emit('WsError', message);
   }
 }
