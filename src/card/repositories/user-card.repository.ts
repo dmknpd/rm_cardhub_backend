@@ -86,4 +86,12 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
 
     return (result.affected ?? 0) > 0;
   }
+
+  public async findUserCardsIds(userId: number): Promise<UserCard[]> {
+    return this.repository.find({
+      where: { user: { id: userId } },
+      relations: ['card'],
+      select: { card: { id: true } },
+    });
+  }
 }

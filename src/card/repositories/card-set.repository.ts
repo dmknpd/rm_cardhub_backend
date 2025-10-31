@@ -13,4 +13,12 @@ export class CardSetRepository extends AbstractRepository<CardSet> {
   ) {
     super(repository);
   }
+
+  public async findCardSetsByCardId(cardId: number): Promise<CardSet[]> {
+    return this.repository
+      .createQueryBuilder('cardSet')
+      .leftJoinAndSelect('cardSet.cards', 'card')
+      .where('card.id = :cardId', { cardId })
+      .getMany();
+  }
 }

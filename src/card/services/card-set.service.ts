@@ -1,6 +1,8 @@
 import { AbstractService } from 'src/common/services/abstract.service';
 import {
   BadRequestException,
+  forwardRef,
+  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,6 +15,8 @@ import {
 } from '../dto/card-set/card-set.dto';
 import { CardService } from './card.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
+import { UserCardService } from './user-card.service';
+import { UserService } from 'src/user/services/user.service';
 
 @Injectable()
 export class CardSetService extends AbstractService<
@@ -21,7 +25,10 @@ export class CardSetService extends AbstractService<
 > {
   constructor(
     cardSetRepository: CardSetRepository,
-    private cardService: CardService,
+    private readonly cardService: CardService,
+    private readonly userService: UserService,
+    @Inject(forwardRef(() => UserCardService))
+    private readonly userCardService: UserCardService,
   ) {
     super(cardSetRepository, 'Card Set');
   }
@@ -115,5 +122,85 @@ export class CardSetService extends AbstractService<
 
   public async getCardSetWithCards(id: number): Promise<CardSet> {
     return this.getById(id, ['cards']);
+  }
+
+  public async getCardSetsByCardId(cardId: number): Promise<CardSet[]> {
+    return this.repository.findCardSetsByCardId(cardId);
+  }
+
+  //--- Card Set Rating ---
+  public async handleCompletedCardSets(
+    userId: number,
+    cardId: number,
+  ): Promise<void> {
+    await this.updateSetBonuses(userId, cardId, 'increment');
+  }
+
+  public async handleRemovedCardFromSet(
+    userId: number,
+    cardId: number,
+  ): Promise<void> {
+    await this.updateSetBonuses(userId, cardId, 'decrement');
+  }
+
+  // --- Check User Card Set ---
+  public async getSetsCompletedWithCard(
+    userId: number,
+    cardId: number,
+  ): Promise<CardSet[]> {
+    const relevantCardSets = await this.getCardSetsByCardId(cardId);
+    const completedSets: CardSet[] = [];
+
+    for (const cardSet of relevantCardSets) {
+      const isCompleted = await this.isCardSetCompleted(userId, cardSet);
+      if (isCompleted) {
+        completedSets.push(cardSet);
+      }
+    }
+
+    return completedSets;
+  }
+
+  private async isCardSetCompleted(
+    userId: number,
+    cardSet: CardSet,
+  ): Promise<boolean> {
+    if (!cardSet.cards || cardSet.cards.length === 0) {
+      return false;
+    }
+
+    const setCardIds = cardSet.cards.map((card) => card.id);
+
+    const userCardIds = await this.userCardService.getUserCardsIds(userId);
+
+    const hasAllCards = setCardIds.every((id) => userCardIds.includes(id));
+
+    return hasAllCards;
+  }
+
+  private async updateSetBonuses(
+    userId: number,
+    cardId: number,
+    action: 'increment' | 'decrement',
+  ): Promise<void> {
+    const completedSets = await this.getSetsCompletedWithCard(userId, cardId);
+
+    if (!completedSets.length) return;
+
+    for (const set of completedSets) {
+      const { name, bonus_rating } = set;
+
+      if (action === 'increment') {
+        await this.userService.incrementRating(userId, bonus_rating);
+        console.log(
+          `✅ User ${userId} completed card set "${name}" (+${bonus_rating} rating)`,
+        );
+      } else if (action === 'decrement') {
+        await this.userService.decrementRating(userId, bonus_rating);
+        console.log(
+          `❌ User ${userId} removed card from set "${name}" (-${bonus_rating} rating)`,
+        );
+      }
+    }
   }
 }
