@@ -23,7 +23,7 @@ export class Chat {
   // --- Relations ---
 
   //User
-  @ManyToMany(() => User, (user) => user.chats, { nullable: false })
+  @ManyToMany(() => User, (user) => user.chats, { onDelete: 'CASCADE' })
   users: User[];
 
   //Message

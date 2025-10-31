@@ -92,14 +92,16 @@ export abstract class AbstractService<
   public async update(
     id: T['id'],
     data: QueryDeepPartialEntity<T>,
-  ): Promise<T | null> {
-    const entity = await this.repository.findOneById(id);
+  ): Promise<T> {
+    await this.getById(id);
 
-    if (!entity) {
-      throw new NotFoundException(`${this.entityName} with id ${id} not found`);
+    const updated = await this.repository.update(id, data);
+
+    if (!updated) {
+      throw new Error(`Failed to update ${this.entityName} with id ${id}`);
     }
 
-    return this.repository.update(id, data);
+    return updated;
   }
 
   // --- DELETE ---
