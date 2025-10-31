@@ -7,9 +7,9 @@ import { Message } from 'src/database/entities/chats/message.entity';
 import { MessageResponseDto } from '../dto/message-response.dto';
 import { plainToInstance } from 'class-transformer';
 import { Chat } from 'src/database/entities/chats/chat.entity';
+import { UserService } from 'src/user/services/user.service';
 
 interface UserSession {
-  socketId: string;
   currentChatId: number | null;
 }
 
@@ -25,16 +25,14 @@ export class ChatGatewayService {
   constructor(
     private readonly chatService: ChatService,
     private readonly messageService: MessageService,
+    private readonly userService: UserService,
   ) {}
 
   private readonly logger = new Logger(ChatGatewayService.name);
 
   // --- User Session ---
-  private usersSessions = new Map<number, Set<UserSession>>();
-
-  public getUserSession(userId: number) {
-    return this.usersSessions.get(userId);
-  }
+  private usersSessions = new Map<number, Map<string, UserSession>>();
+  private socketToUser = new Map<string, number>();
 
   public getOnlineUsers() {
     return Array.from(this.usersSessions.keys()).map((userId) => ({ userId }));
@@ -42,31 +40,36 @@ export class ChatGatewayService {
 
   public setUserOnline(userId: number, socketId: string) {
     if (!this.usersSessions.has(userId)) {
-      this.usersSessions.set(userId, new Set());
+      this.usersSessions.set(userId, new Map<string, UserSession>());
     }
 
-    const sessions = this.usersSessions.get(userId);
-    if (sessions) {
-      sessions.add({ socketId, currentChatId: null });
+    const userSessions = this.usersSessions.get(userId);
+
+    if (userSessions) {
+      userSessions.set(socketId, { currentChatId: null });
     }
+
+    this.socketToUser.set(socketId, userId);
 
     this.logger.log(`User ${userId} connected on socket ${socketId}`);
   }
 
-  public clearSessionBySocket(socketId: string) {
-    for (const [userId, sessions] of this.usersSessions.entries()) {
-      for (const session of sessions) {
-        if (session.socketId === socketId) {
-          sessions.delete(session);
-          this.logger.log(`Removed socket ${socketId} for user ${userId}`);
+  public async clearSessionBySocket(socketId: string) {
+    const userId = this.socketToUser.get(socketId);
+    if (!userId) return;
 
-          if (sessions.size === 0) {
-            this.usersSessions.delete(userId);
-          }
-          return;
-        }
-      }
+    const userSessions = this.usersSessions.get(userId);
+    if (!userSessions) return;
+
+    userSessions.delete(socketId);
+
+    if (userSessions.size === 0) {
+      this.usersSessions.delete(userId);
+      await this.updateLastVisit(userId);
     }
+
+    this.socketToUser.delete(socketId);
+    this.logger.log(`Removed socket ${socketId} for user ${userId}`);
   }
 
   // --- Chat Room ---
@@ -77,9 +80,7 @@ export class ChatGatewayService {
       return;
     }
 
-    const session = Array.from(userSessions).find(
-      (session) => session.socketId === client.id,
-    );
+    const session = userSessions.get(client.id);
 
     if (session) {
       session.currentChatId = chatId;
@@ -94,9 +95,8 @@ export class ChatGatewayService {
     client: Socket,
   ) {
     const userSessions = this.usersSessions.get(userId);
-    const session = Array.from(userSessions || []).find(
-      (session) => session.socketId === client.id,
-    );
+
+    const session = userSessions?.get(client.id);
 
     if (session?.currentChatId && session.currentChatId !== chatId) {
       await client.leave(`chat_${session.currentChatId}`);
@@ -104,6 +104,11 @@ export class ChatGatewayService {
 
       this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
     }
+  }
+
+  public async updateLastVisit(userId: number) {
+    await this.userService.updateLastVisit(userId);
+    this.logger.log(`User ${userId} last visit updated`);
   }
 
   // --- Chat Events ---
@@ -222,9 +227,9 @@ export class ChatGatewayService {
       return { shouldNotify: false };
     }
 
-    const recipientSockets = Array.from(userSessions)
-      .filter((session) => session.currentChatId !== chatId)
-      .map((session) => session.socketId);
+    const recipientSockets = Array.from(userSessions.entries())
+      .filter(([, session]) => session.currentChatId !== chatId)
+      .map(([socketId]) => socketId);
 
     if (recipientSockets.length === 0) {
       return { shouldNotify: false };

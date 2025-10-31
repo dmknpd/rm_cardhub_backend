@@ -46,14 +46,14 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   constructor(private readonly chatGatewayService: ChatGatewayService) {}
 
-  handleConnection(client: Socket) {
+  public handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
   }
 
-  handleDisconnect(client: Socket) {
+  public async handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
 
-    this.chatGatewayService.clearSessionBySocket(client.id);
+    await this.chatGatewayService.clearSessionBySocket(client.id);
 
     const onlineUsers = this.chatGatewayService.getOnlineUsers();
     this.server.emit('onlineUsers', onlineUsers);
