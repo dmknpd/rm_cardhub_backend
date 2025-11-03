@@ -1,7 +1,5 @@
 import {
   BadRequestException,
-  forwardRef,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,9 +10,6 @@ import { UserCardRepository } from '../../card/repositories/user-card.repository
 import { CardService } from '../../card/services/card.service';
 import { UserService } from 'src/user/services/user.service';
 import { EntityManager } from 'typeorm';
-import { User } from 'src/database/entities/users/user.entity';
-import { CardSetService } from './card-set.service';
-import { Card } from 'src/database/entities/cards/card.entity';
 
 @Injectable()
 export class UserCardService extends AbstractService<
@@ -25,8 +20,6 @@ export class UserCardService extends AbstractService<
     userCardRepository: UserCardRepository,
     private userService: UserService,
     private cardService: CardService,
-    @Inject(forwardRef(() => CardSetService))
-    private cardSetService: CardSetService,
   ) {
     super(userCardRepository, 'User Card');
   }
@@ -50,9 +43,7 @@ export class UserCardService extends AbstractService<
       obtained_at: new Date(),
     });
 
-    await this.addCardRatingToUser(userId, card);
-
-    await this.cardSetService.handleCompletedCardSets(userId, card.id);
+    //add rating emit
 
     return userCard;
   }
@@ -76,11 +67,7 @@ export class UserCardService extends AbstractService<
   async removeUserCard(userId: number, userCardId: number): Promise<void> {
     const userCard = await this.getUserCardWithCard(userId, userCardId);
 
-    const { card } = userCard;
-
-    await this.subtractCardRatingFromUser(userId, card);
-
-    await this.cardSetService.handleRemovedCardFromSet(userId, card.id);
+    //add rating emit
 
     await this.deleteById(userCard.id);
   }
@@ -147,46 +134,15 @@ export class UserCardService extends AbstractService<
   // --- Change User Card Owner ---
   public async changeUserCardOwnerWithManager(
     manager: EntityManager,
-    userCard: UserCard,
-    newOwner: User,
+    userCardId: number,
+    newOwnerId: number,
   ): Promise<boolean> {
-    const userCardId = userCard.id;
-    const cardRarity = userCard.card.rarity;
-    const oldOwner = userCard.user;
-    const newOwnerId = newOwner.id;
-
     const updatedUserCard =
       await this.repository.updateUserCardOwnerWithManager(
         manager,
         userCardId,
         newOwnerId,
       );
-
-    //Card Rating
-    const cardRatingValue = this.cardService.getCardRatingValue(cardRarity);
-
-    await this.userService.decrementRatingWithManager(
-      manager,
-      oldOwner,
-      cardRatingValue,
-    );
-    await this.userService.incrementRatingWithManager(
-      manager,
-      newOwner,
-      cardRatingValue,
-    );
-
-    //Card Set Rating
-    await this.cardSetService.handleRemovedCardFromSetWithManager(
-      manager,
-      oldOwner,
-      userCardId,
-    );
-    await this.cardSetService.handleCompletedCardSetsWithManager(
-      manager,
-      newOwner,
-      userCardId,
-    );
 
     return updatedUserCard;
   }
@@ -195,20 +151,5 @@ export class UserCardService extends AbstractService<
     const userCardsIds = await this.repository.findUserCardsIds(userId);
 
     return userCardsIds.map((userCard) => userCard.card.id);
-  }
-
-  // --- Card Rating ---
-  private async addCardRatingToUser(userId: number, card: Card) {
-    const { rarity } = card;
-
-    const cardRatingValue = this.cardService.getCardRatingValue(rarity);
-    await this.userService.incrementRating(userId, cardRatingValue);
-  }
-
-  private async subtractCardRatingFromUser(userId: number, card: Card) {
-    const { rarity } = card;
-
-    const cardRatingValue = this.cardService.getCardRatingValue(rarity);
-    await this.userService.decrementRating(userId, cardRatingValue);
   }
 }
