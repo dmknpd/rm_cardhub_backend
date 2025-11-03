@@ -195,7 +195,7 @@ export class CardSetService extends AbstractService<
         );
 
         if (setWillBeCompleted) {
-          //add rating emit
+          await this.userService.incrementRating(userId, set.bonus_rating);
           console.log(
             `User ${userId} completed set "${set.name}" (+${set.bonus_rating} rating)`,
           );
@@ -211,7 +211,7 @@ export class CardSetService extends AbstractService<
         const setIsBroken = setWasCompleted && !setWillBeCompleted;
 
         if (setIsBroken) {
-          //add rating emit
+          await this.userService.decrementRating(userId, set.bonus_rating);
           console.log(
             `User ${userId} broke set "${set.name}" (-${set.bonus_rating} rating)`,
           );
