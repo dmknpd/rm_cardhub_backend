@@ -13,6 +13,7 @@ import { EntityManager } from 'typeorm';
 import { TransactionService } from 'src/transaction/services/transaction.service';
 import { UserService } from 'src/user/services/user.service';
 import { UserCardService } from 'src/card/services/user-card.service';
+import { AuctionEmitterService } from '../events/auction-emitter.service';
 
 @Injectable()
 export class BidService extends AbstractService<Bid, BidRepository> {
@@ -22,6 +23,7 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     private readonly transactionService: TransactionService,
     private readonly userService: UserService,
     private readonly userCardService: UserCardService,
+    private readonly auctionEmitter: AuctionEmitterService,
   ) {
     super(bidRepository, 'Bid');
   }
@@ -48,7 +50,7 @@ export class BidService extends AbstractService<Bid, BidRepository> {
 
         const now = new Date();
         if (auction.end_time <= now) {
-          this.auctionService.emitAuctionEndEvent(auctionId);
+          this.auctionEmitter.emitAuctionEndEvent(auctionId);
 
           throw new BadRequestException('Auction already ended.');
         }

@@ -6,12 +6,11 @@ import { AuctionRepository } from '../repositories/auction.repository';
 import { CreateAuctionDto } from '../dto/auction.dto';
 import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { EntityManager } from 'typeorm';
 import { BidRepository } from '../repositories/bid.repository';
 import { TransactionService } from 'src/transaction/services/transaction.service';
-
-export const AUCTION_END_EVENT = 'auction.end';
+import { AuctionEmitterService } from '../events/auction-emitter.service';
+import { CardEmitterService } from 'src/card/events/card-emitter.service';
 
 @Injectable()
 export class AuctionService extends AbstractService<
@@ -23,7 +22,8 @@ export class AuctionService extends AbstractService<
     private readonly userCardService: UserCardService,
     private readonly transactionService: TransactionService,
     private readonly bidRepository: BidRepository,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly auctionEmitter: AuctionEmitterService,
+    private readonly cardEmitter: CardEmitterService,
   ) {
     super(auctionRepository, 'Auction');
   }
@@ -132,29 +132,41 @@ export class AuctionService extends AbstractService<
 
       const userCard = auction.userCard;
 
+      const userCardId = auction.userCard.id;
+      const cardId = userCard.card.id;
+      const oldOwnerId = userCard.user.id;
+
       if (highestBid?.user) {
-        const winner = highestBid.user;
+        const winnerId = highestBid.user.id;
 
         await this.userCardService.changeUserCardOwnerWithManager(
           manager,
-          userCard,
-          winner,
+          userCardId,
+          winnerId,
         );
 
         await this.transactionService.createAuctionPaymentTransactionWithManager(
           manager,
           highestBid.amount,
-          winner.id,
+          winnerId,
           auction.createdBy.id,
           auctionId,
         );
 
         console.log(
-          `Transferring card ${userCard.id} to user ${winner.id} for auction ${auctionId}`,
+          `Transferring card ${userCardId} to user ${winnerId} for auction ${auctionId}`,
         );
+
+        setImmediate(() => {
+          this.cardEmitter.emitCardOwnerChangedEvent(
+            cardId,
+            oldOwnerId,
+            winnerId,
+          );
+        });
       } else {
         console.log(
-          `No bids for auction ${auctionId}. Card ${userCard.id} remains with user ${auction.createdBy.id}`,
+          `No bids for auction ${auctionId}. Card ${userCardId} remains with user ${auction.createdBy.id}`,
         );
       }
 
@@ -165,27 +177,17 @@ export class AuctionService extends AbstractService<
     });
   }
 
-  public async endExpiredAuctions() {
-    const auctions = await this.repository.findAllExpiredAuctions();
-
-    for (const auction of auctions) {
-      this.emitAuctionEndEvent(auction.id);
-    }
-  }
-
   // --- Schedule ---
   @Cron(CronExpression.EVERY_MINUTE)
   public async handleCron() {
     await this.endExpiredAuctions();
   }
 
-  @OnEvent(AUCTION_END_EVENT)
-  public async handleAuctionEnd(auctionId: number) {
-    console.log('Auction ', auctionId, ' has ended');
-    await this.endAuction(auctionId);
-  }
+  public async endExpiredAuctions() {
+    const auctions = await this.repository.findAllExpiredAuctions();
 
-  public emitAuctionEndEvent(auctionId: number) {
-    this.eventEmitter.emit(AUCTION_END_EVENT, auctionId);
+    for (const auction of auctions) {
+      this.auctionEmitter.emitAuctionEndEvent(auction.id);
+    }
   }
 }

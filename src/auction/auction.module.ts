@@ -11,6 +11,8 @@ import { BidService } from './services/bid.service';
 import { BidRepository } from './repositories/bid.repository';
 import { BidController } from './controllers/bid.controller';
 import { TransactionModule } from 'src/transaction/transaction.module';
+import { AuctionEmitterService } from './events/auction-emitter.service';
+import { AuctionListenerService } from './events/auction-listener.service';
 
 @Module({
   imports: [
@@ -20,7 +22,14 @@ import { TransactionModule } from 'src/transaction/transaction.module';
     TransactionModule,
   ],
   controllers: [AuctionController, BidController],
-  providers: [AuctionService, AuctionRepository, BidService, BidRepository],
+  providers: [
+    AuctionService,
+    AuctionRepository,
+    BidService,
+    BidRepository,
+    AuctionEmitterService,
+    AuctionListenerService,
+  ],
   exports: [],
 })
 export class AuctionModule {}
