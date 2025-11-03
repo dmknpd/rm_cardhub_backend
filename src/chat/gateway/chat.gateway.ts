@@ -24,7 +24,8 @@ import {
 import { JoinChatDto } from '../dto/chat.dto';
 import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
-import { ChatGatewayService } from '../services/chat-gateway.service';
+import { ChatRoomService } from '../services/chat-room.service';
+import { NotificationService } from '../services/notification.service';
 
 config();
 const configService = new ConfigService();
@@ -44,38 +45,17 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
-  constructor(private readonly chatGatewayService: ChatGatewayService) {}
+  constructor(
+    private readonly chatRoomService: ChatRoomService,
+    private readonly notificationService: NotificationService,
+  ) {}
 
   public handleConnection(client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
   }
 
-  public async handleDisconnect(client: Socket) {
+  public handleDisconnect(client: Socket) {
     this.logger.log(`Client disconnected: ${client.id}`);
-
-    await this.chatGatewayService.clearSessionBySocket(client.id);
-
-    const onlineUsers = this.chatGatewayService.getOnlineUsers();
-    this.server.emit('onlineUsers', onlineUsers);
-  }
-
-  @UseGuards(WsJwtGuard)
-  @SubscribeMessage('setOnline')
-  public handleSetOnline(
-    @WsCurrentUser('userId') userId: number,
-    @ConnectedSocket() client: Socket,
-  ) {
-    try {
-      this.chatGatewayService.setUserOnline(userId, client.id);
-
-      const onlineUsers = this.chatGatewayService.getOnlineUsers();
-
-      this.server.emit('onlineUsers', onlineUsers);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to set user online';
-      throw new WsException(message);
-    }
   }
 
   // --- Chat Room ---
@@ -89,7 +69,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId } = data;
 
     try {
-      const result = await this.chatGatewayService.processJoinChat(
+      const result = await this.chatRoomService.processJoinChat(
         chatId,
         userId,
         client,
@@ -115,7 +95,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, skip } = data;
 
     try {
-      const result = await this.chatGatewayService.processLoadMoreMessages(
+      const result = await this.chatRoomService.processLoadMoreMessages(
         chatId,
         userId,
         skip,
@@ -144,20 +124,16 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     try {
       const { message, shouldNotify, recipientSocketIds } =
-        await this.chatGatewayService.processSendMessages(
-          chatId,
-          userId,
-          content,
-        );
+        await this.chatRoomService.processSendMessages(chatId, userId, content);
 
       this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
       if (shouldNotify && recipientSocketIds?.length) {
-        recipientSocketIds.forEach((socketId) => {
-          this.server
-            .to(socketId)
-            .emit('newMessageNotification', { chatId: data.chatId, message });
-        });
+        this.notificationService.notifyNewMessage(
+          recipientSocketIds,
+          chatId,
+          message,
+        );
       }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
     } catch (error) {
@@ -176,7 +152,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, messageId, content } = data;
 
     try {
-      const { message } = await this.chatGatewayService.processUpdateMessage(
+      const { message } = await this.chatRoomService.processUpdateMessage(
         messageId,
         userId,
         content,
@@ -206,7 +182,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, messageId } = data;
 
     try {
-      await this.chatGatewayService.processDeleteMessage(messageId, userId);
+      await this.chatRoomService.processDeleteMessage(messageId, userId);
 
       this.server.to(`chat_${chatId}`).emit('messageDeleted', {
         chatId,

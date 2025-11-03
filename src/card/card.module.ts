@@ -23,11 +23,13 @@ import { EpisodeService } from './services/episode.service';
 import { EpisodeRepository } from './repositories/episode.repository';
 import { CardEmitterService } from './events/card-emitter.service';
 import { CardListenerService } from './events/card-listener.service';
+import { ChatModule } from 'src/chat/chat.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Card, CardSet, UserCard, Location, Episode]),
     UserModule,
+    ChatModule,
   ],
   controllers: [
     CardController,
