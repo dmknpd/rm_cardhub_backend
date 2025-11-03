@@ -2,6 +2,7 @@ import { AbstractService } from 'src/common/services/abstract.service';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 
@@ -29,6 +30,8 @@ export class CardSetService extends AbstractService<
   ) {
     super(cardSetRepository, 'Card Set');
   }
+
+  private readonly logger = new Logger(CardSetService.name);
 
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {
     const { name, bonus_rating, cardsId } = dto;
@@ -196,8 +199,9 @@ export class CardSetService extends AbstractService<
 
         if (setWillBeCompleted) {
           await this.userService.incrementRating(userId, set.bonus_rating);
-          console.log(
-            `User ${userId} completed set "${set.name}" (+${set.bonus_rating} rating)`,
+
+          this.logger.log(
+            `User ${userId} completed set "${set.name}" +${set.bonus_rating} bonus rating`,
           );
         }
       } else if (action === 'decrement') {
@@ -212,8 +216,9 @@ export class CardSetService extends AbstractService<
 
         if (setIsBroken) {
           await this.userService.decrementRating(userId, set.bonus_rating);
-          console.log(
-            `User ${userId} broke set "${set.name}" (-${set.bonus_rating} rating)`,
+
+          this.logger.log(
+            `User ${userId} broke set "${set.name}" -${set.bonus_rating} bonus rating`,
           );
         }
       }
