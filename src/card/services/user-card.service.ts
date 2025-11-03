@@ -43,7 +43,9 @@ export class UserCardService extends AbstractService<
       obtained_at: new Date(),
     });
 
-    //add rating emit
+    const cardRatingValue = this.cardService.getCardRatingValue(card.rarity);
+
+    await this.userService.incrementRating(userId, cardRatingValue);
 
     return userCard;
   }
@@ -67,7 +69,10 @@ export class UserCardService extends AbstractService<
   async removeUserCard(userId: number, userCardId: number): Promise<void> {
     const userCard = await this.getUserCardWithCard(userId, userCardId);
 
-    //add rating emit
+    const { card } = userCard;
+    const cardRatingValue = this.cardService.getCardRatingValue(card.rarity);
+
+    await this.userService.decrementRating(userId, cardRatingValue);
 
     await this.deleteById(userCard.id);
   }
