@@ -10,6 +10,7 @@ import { UserCardRepository } from '../../card/repositories/user-card.repository
 import { CardService } from '../../card/services/card.service';
 import { UserService } from 'src/user/services/user.service';
 import { EntityManager } from 'typeorm';
+import { CardEmitterService } from '../events/card-emitter.service';
 
 @Injectable()
 export class UserCardService extends AbstractService<
@@ -20,6 +21,7 @@ export class UserCardService extends AbstractService<
     userCardRepository: UserCardRepository,
     private userService: UserService,
     private cardService: CardService,
+    private readonly cardEmitter: CardEmitterService,
   ) {
     super(userCardRepository, 'User Card');
   }
@@ -43,9 +45,9 @@ export class UserCardService extends AbstractService<
       obtained_at: new Date(),
     });
 
-    const cardRatingValue = this.cardService.getCardRatingValue(card.rarity);
-
-    await this.userService.incrementRating(userId, cardRatingValue);
+    setImmediate(() => {
+      this.cardEmitter.emitCardAcquired(cardId, userId);
+    });
 
     return userCard;
   }
@@ -69,12 +71,11 @@ export class UserCardService extends AbstractService<
   async removeUserCard(userId: number, userCardId: number): Promise<void> {
     const userCard = await this.getUserCardWithCard(userId, userCardId);
 
-    const { card } = userCard;
-    const cardRatingValue = this.cardService.getCardRatingValue(card.rarity);
-
-    await this.userService.decrementRating(userId, cardRatingValue);
-
     await this.deleteById(userCard.id);
+
+    setImmediate(() => {
+      this.cardEmitter.emitCardRemoved(userCard.card.id, userId);
+    });
   }
 
   public async getUserCardWithCard(
