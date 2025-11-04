@@ -11,6 +11,8 @@ import { JwtStrategy } from '../../common/strategies/jwt.strategy';
 import { TokenService } from './services/token.service';
 import { TokenRepository } from './repositories/token.repository';
 import { UserModule } from '../user.module';
+import { WsAuthService } from './services/ws-auth.service';
+import { WsJwtGuard } from './guards/ws-auth.guard';
 
 @Module({
   imports: [
@@ -28,7 +30,14 @@ import { UserModule } from '../user.module';
     TypeOrmModule.forFeature([UserRefreshToken]),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, TokenRepository, JwtStrategy],
-  exports: [JwtModule],
+  providers: [
+    AuthService,
+    TokenService,
+    TokenRepository,
+    JwtStrategy,
+    WsAuthService,
+    WsJwtGuard,
+  ],
+  exports: [WsJwtGuard, WsAuthService],
 })
 export class AuthModule {}

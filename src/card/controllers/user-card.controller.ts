@@ -8,14 +8,14 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import {
   PaginatedSuccessResponse,
   SuccessResponse,
 } from 'src/common/types/success-response';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
-import { AdminGuard } from 'src/common/guards/admin.guard';
+import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import { UserCardService } from '../services/user-card.service';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { UserCardResponseDto } from '../dto/user-card/user-card-response.dto';
