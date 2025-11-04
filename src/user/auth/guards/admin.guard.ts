@@ -4,7 +4,7 @@ import {
   ExecutionContext,
   ForbiddenException,
 } from '@nestjs/common';
-import { AuthRequest } from '../types/auth-request';
+import { AuthRequest } from '../../../common/types/auth-request';
 import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Injectable()
