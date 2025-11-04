@@ -3,19 +3,17 @@ import {
   WebSocketServer,
   OnGatewayConnection,
   OnGatewayDisconnect,
-  SubscribeMessage,
   ConnectedSocket,
   WsException,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseFilters, UseGuards, UsePipes } from '@nestjs/common';
-import { WsJwtGuard } from 'src/common/guards/ws-auth.guard';
-import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
+import { Logger, UseFilters, UsePipes } from '@nestjs/common';
 import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
 import { UserSessionService } from '../service/users-session.service';
 import { config } from 'dotenv';
 import { ConfigService } from '@nestjs/config';
+import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
 
 config();
 const configService = new ConfigService();
@@ -37,10 +35,25 @@ export class NotificationGateway
   @WebSocketServer()
   server: Server;
 
-  constructor(private readonly userSessionService: UserSessionService) {}
+  constructor(
+    private readonly userSessionService: UserSessionService,
+    private readonly wsAuthService: WsAuthService,
+  ) {}
 
-  public handleConnection(@ConnectedSocket() client: Socket) {
+  public async handleConnection(@ConnectedSocket() client: Socket) {
     this.logger.log(`Notification client connected: ${client.id}`);
+
+    try {
+      const { userId } = await this.wsAuthService.authenticateSocket(client);
+      this.userSessionService.setUserOnline(userId, client.id);
+
+      const onlineUsers = this.userSessionService.getOnlineUsers();
+      this.server.emit('onlineUsers', onlineUsers);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to set user online';
+      throw new WsException(message);
+    }
   }
 
   public async handleDisconnect(@ConnectedSocket() client: Socket) {
@@ -50,25 +63,6 @@ export class NotificationGateway
     this.server.emit('onlineUsers', onlineUsers);
 
     this.logger.log(`Notification client disconnected: ${client.id}`);
-  }
-
-  @UseGuards(WsJwtGuard)
-  @SubscribeMessage('setOnline')
-  public handleSetOnline(
-    @WsCurrentUser('userId') userId: number,
-    @ConnectedSocket() client: Socket,
-  ) {
-    try {
-      this.userSessionService.setUserOnline(userId, client.id);
-
-      const onlineUsers = this.userSessionService.getOnlineUsers();
-
-      this.server.emit('onlineUsers', onlineUsers);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to set user online';
-      throw new WsException(message);
-    }
   }
 
   public sendNotification<T>(socketIds: string[], event: string, payload: T) {

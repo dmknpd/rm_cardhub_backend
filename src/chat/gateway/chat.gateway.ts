@@ -13,7 +13,7 @@ import { Socket } from 'socket.io';
 import { config } from 'dotenv';
 import { Server } from 'socket.io';
 import { Logger, UseFilters, UseGuards, UsePipes } from '@nestjs/common';
-import { WsJwtGuard } from 'src/common/guards/ws-auth.guard';
+import { WsJwtGuard } from 'src/user/auth/guards/ws-auth.guard';
 import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
 import {
   CreateMessageDto,
@@ -26,6 +26,8 @@ import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filte
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
 import { ChatRoomService } from '../services/chat-room.service';
 import { NotificationService } from '../../notification/service/notification.service';
+import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
+import { UserSessionService } from 'src/notification/service/users-session.service';
 
 config();
 const configService = new ConfigService();
@@ -47,14 +49,27 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   constructor(
     private readonly chatRoomService: ChatRoomService,
+    private readonly userSessionService: UserSessionService,
     private readonly notificationService: NotificationService,
+    private readonly wsAuthService: WsAuthService,
   ) {}
 
-  public handleConnection(client: Socket) {
+  public async handleConnection(@ConnectedSocket() client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
+
+    try {
+      const { userId } = await this.wsAuthService.authenticateSocket(client);
+      this.userSessionService.setUserOnline(userId, client.id);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to set user online';
+      throw new WsException(message);
+    }
   }
 
-  public handleDisconnect(client: Socket) {
+  public async handleDisconnect(client: Socket) {
+    await this.userSessionService.clearSessionBySocket(client.id);
+
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
