@@ -59,7 +59,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
     try {
       const { userId } = await this.wsAuthService.authenticateSocket(client);
-      this.userSessionService.setUserOnline(userId, client.id);
+      this.userSessionService.addUserSocket(userId, client.id);
+
+      const onlineUsers = this.userSessionService.getOnlineUsers();
+      this.server.emit('onlineUsers', onlineUsers);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to set user online';

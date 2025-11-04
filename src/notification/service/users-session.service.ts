@@ -19,7 +19,7 @@ export class UserSessionService {
     return Array.from(this.usersSessions.keys()).map((userId) => ({ userId }));
   }
 
-  public setUserOnline(userId: number, socketId: string) {
+  public addUserSocket(userId: number, socketId: string) {
     if (!this.usersSessions.has(userId)) {
       this.usersSessions.set(userId, new Map<string, UserSession>());
     }

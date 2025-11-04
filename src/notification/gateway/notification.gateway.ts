@@ -45,10 +45,8 @@ export class NotificationGateway
 
     try {
       const { userId } = await this.wsAuthService.authenticateSocket(client);
-      this.userSessionService.setUserOnline(userId, client.id);
 
-      const onlineUsers = this.userSessionService.getOnlineUsers();
-      this.server.emit('onlineUsers', onlineUsers);
+      this.userSessionService.addUserSocket(userId, client.id);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to set user online';
