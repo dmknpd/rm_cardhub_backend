@@ -19,8 +19,8 @@ export class UserCardService extends AbstractService<
 > {
   constructor(
     userCardRepository: UserCardRepository,
-    private userService: UserService,
-    private cardService: CardService,
+    private readonly userService: UserService,
+    private readonly cardService: CardService,
     private readonly cardEmitter: CardEmitterService,
   ) {
     super(userCardRepository, 'User Card');

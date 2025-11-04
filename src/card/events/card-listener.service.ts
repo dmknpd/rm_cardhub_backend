@@ -21,7 +21,7 @@ export class CardListenerService {
   private readonly logger = new Logger(CardListenerService.name);
 
   @OnEvent(CARD_ACQUIRED_EVENT)
-  async handleCardAcquired(payload: { cardId: number; userId: number }) {
+  public async handleCardAcquired(payload: { cardId: number; userId: number }) {
     const { cardId, userId } = payload;
 
     try {
@@ -35,7 +35,7 @@ export class CardListenerService {
   }
 
   @OnEvent(CARD_REMOVED_EVENT)
-  async handleCardRemoved(payload: { cardId: number; userId: number }) {
+  public async handleCardRemoved(payload: { cardId: number; userId: number }) {
     const { cardId, userId } = payload;
 
     try {
@@ -49,7 +49,7 @@ export class CardListenerService {
   }
 
   @OnEvent(CARD_OWNER_CHANGED_EVENT)
-  async handleCardOwnerChanged(payload: {
+  public async handleCardOwnerChanged(payload: {
     cardId: number;
     oldOwnerId: number;
     newOwnerId: number;

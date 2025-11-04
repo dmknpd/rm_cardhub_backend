@@ -6,15 +6,19 @@ export const CARD_ACQUIRED_EVENT = 'card.acquired';
 export const CARD_REMOVED_EVENT = 'card.removed';
 export const CARD_OWNER_CHANGED_EVENT = 'card.owner.changed';
 
+export const CARD_SET_COMPLETED_EVENT = 'card.set.completed';
+export const CARD_SET_BROKEN_EVENT = 'card.set.broken';
+
 @Injectable()
 export class CardEmitterService {
   constructor(private readonly eventEmitter: EventEmitter2) {}
 
-  emitCardAcquired(cardId: number, userId: number) {
+  // --- Card ---
+  public emitCardAcquired(cardId: number, userId: number) {
     this.eventEmitter.emit(CARD_ACQUIRED_EVENT, { cardId, userId });
   }
 
-  emitCardRemoved(cardId: number, userId: number) {
+  public emitCardRemoved(cardId: number, userId: number) {
     this.eventEmitter.emit(CARD_REMOVED_EVENT, { cardId, userId });
   }
 
@@ -27,6 +31,21 @@ export class CardEmitterService {
       cardId,
       oldOwnerId,
       newOwnerId,
+    });
+  }
+
+  // --- Card Set ---
+  public emitCardSetCompleted(userId: number, cardSetId: number) {
+    this.eventEmitter.emit(CARD_SET_COMPLETED_EVENT, {
+      userId,
+      cardSetId,
+    });
+  }
+
+  public emitCardSetBroken(userId: number, cardSetId: number) {
+    this.eventEmitter.emit(CARD_SET_BROKEN_EVENT, {
+      userId,
+      cardSetId,
     });
   }
 }

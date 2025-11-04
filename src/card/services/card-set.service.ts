@@ -16,6 +16,7 @@ import { CardService } from './card.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 import { UserCardService } from './user-card.service';
 import { UserService } from 'src/user/services/user.service';
+import { CardEmitterService } from '../events/card-emitter.service';
 
 @Injectable()
 export class CardSetService extends AbstractService<
@@ -27,6 +28,7 @@ export class CardSetService extends AbstractService<
     private readonly cardService: CardService,
     private readonly userService: UserService,
     private readonly userCardService: UserCardService,
+    private readonly cardEmitter: CardEmitterService,
   ) {
     super(cardSetRepository, 'Card Set');
   }
@@ -203,6 +205,10 @@ export class CardSetService extends AbstractService<
           this.logger.log(
             `User ${userId} completed set "${set.name}" +${set.bonus_rating} bonus rating`,
           );
+
+          setImmediate(() => {
+            this.cardEmitter.emitCardSetCompleted(userId, set.id);
+          });
         }
       } else if (action === 'decrement') {
         const setWasCompleted = setCardIds.every((id) =>
@@ -220,6 +226,10 @@ export class CardSetService extends AbstractService<
           this.logger.log(
             `User ${userId} broke set "${set.name}" -${set.bonus_rating} bonus rating`,
           );
+
+          setImmediate(() => {
+            this.cardEmitter.emitCardSetBroken(userId, set.id);
+          });
         }
       }
     }
