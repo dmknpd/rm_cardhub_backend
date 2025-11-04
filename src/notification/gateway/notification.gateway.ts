@@ -13,7 +13,7 @@ import { WsJwtGuard } from 'src/common/guards/ws-auth.guard';
 import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
 import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
-import { UserSessionService } from '../services/users-session.service';
+import { UserSessionService } from '../service/users-session.service';
 import { config } from 'dotenv';
 import { ConfigService } from '@nestjs/config';
 

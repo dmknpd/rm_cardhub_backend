@@ -7,8 +7,8 @@ import { Message } from 'src/database/entities/chats/message.entity';
 import { MessageResponseDto } from '../dto/message-response.dto';
 import { plainToInstance } from 'class-transformer';
 import { UserService } from 'src/user/services/user.service';
-import { UserSessionService } from './users-session.service';
-import { NotificationService } from './notification.service';
+import { UserSessionService } from '../../notification/service/users-session.service';
+import { NotificationService } from '../../notification/service/notification.service';
 
 @Injectable()
 export class ChatRoomService {

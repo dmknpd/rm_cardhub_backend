@@ -25,7 +25,7 @@ import { JoinChatDto } from '../dto/chat.dto';
 import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
 import { ChatRoomService } from '../services/chat-room.service';
-import { NotificationService } from '../services/notification.service';
+import { NotificationService } from '../../notification/service/notification.service';
 
 config();
 const configService = new ConfigService();

@@ -11,13 +11,16 @@ import { MessageService } from './services/message.service';
 import { MessageRepository } from './repositories/message.repository';
 import { AuthModule } from 'src/user/auth/auth.module';
 import { ChatGateway } from './gateway/chat.gateway';
-import { UserSessionService } from './services/users-session.service';
 import { ChatRoomService } from './services/chat-room.service';
-import { NotificationGateway } from './gateway/notification.gateway';
-import { NotificationService } from './services/notification.service';
+import { NotificationModule } from 'src/notification/notification.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Chat, Message]), UserModule, AuthModule],
+  imports: [
+    TypeOrmModule.forFeature([Chat, Message]),
+    UserModule,
+    AuthModule,
+    NotificationModule,
+  ],
   controllers: [ChatController],
   providers: [
     ChatService,
@@ -25,11 +28,8 @@ import { NotificationService } from './services/notification.service';
     MessageService,
     MessageRepository,
     ChatGateway,
-    UserSessionService,
     ChatRoomService,
-    NotificationGateway,
-    NotificationService,
   ],
-  exports: [NotificationService],
+  exports: [],
 })
 export class ChatModule {}
