@@ -22,8 +22,7 @@ const configService = new ConfigService();
 
 @WebSocketGateway({
   cors: {
-    // origin: configService.getOrThrow<string>('FRONTEND_URL'),
-    origin: '*',
+    origin: configService.getOrThrow<string>('FRONTEND_URL'),
     credentials: true,
   },
   namespace: '/notifications',
