@@ -15,19 +15,22 @@ import { Server } from 'socket.io';
 import { Logger, UseFilters, UseGuards, UsePipes } from '@nestjs/common';
 import { WsJwtGuard } from 'src/user/auth/guards/ws-auth.guard';
 import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
+
+import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
+import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
+
+import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
+import { UserSessionService } from '../services/users-session.service';
+import { ChatRoomService } from 'src/websocket/services/chat-room.service';
+
+import { JoinChatDto } from 'src/chat/dto/chat.dto';
 import {
   CreateMessageDto,
   DeleteMessageDto,
   LoadMoreMessagesDto,
   UpdateMessageDto,
-} from '../dto/message.dto';
-import { JoinChatDto } from '../dto/chat.dto';
-import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
-import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
-import { ChatRoomService } from '../services/chat-room.service';
-import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
-import { UserSessionService } from 'src/notification/service/users-session.service';
-import { ChatEmitterService } from '../events/chat-emitter.service';
+} from 'src/chat/dto/message.dto';
+import { GatewayEmitterService } from '../events/gateway-emitter.service';
 
 config();
 const configService = new ConfigService();
@@ -37,12 +40,12 @@ const configService = new ConfigService();
     origin: configService.getOrThrow<string>('FRONTEND_URL'),
     credentials: true,
   },
-  namespace: '/chat',
+  namespace: '/',
 })
 @UseFilters(WsAllExceptionsFilter)
 @UsePipes(GlobalValidationPipe)
-export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
-  private readonly logger = new Logger(ChatGateway.name);
+export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
+  private readonly logger = new Logger(AppGateway.name);
 
   @WebSocketServer()
   server: Server;
@@ -51,7 +54,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly chatRoomService: ChatRoomService,
     private readonly userSessionService: UserSessionService,
     private readonly wsAuthService: WsAuthService,
-    private readonly chatEmitter: ChatEmitterService,
+    private readonly gatewayEmitter: GatewayEmitterService,
   ) {}
 
   public async handleConnection(@ConnectedSocket() client: Socket) {
@@ -70,8 +73,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  public async handleDisconnect(client: Socket) {
-    await this.userSessionService.clearSessionBySocket(client.id);
+  public handleDisconnect(client: Socket) {
+    this.userSessionService.clearSessionBySocket(client.id);
+    this.gatewayEmitter.emitUserLastVisitUpdated(client.id);
 
     this.logger.log(`Client disconnected: ${client.id}`);
   }
@@ -147,7 +151,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
       if (shouldNotify && targetUserId) {
-        this.chatEmitter.emitNewMessage(targetUserId, chatId, message.id);
+        this.gatewayEmitter.emitNewMessage(targetUserId, chatId, message.id);
       }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
     } catch (error) {
@@ -207,5 +211,12 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         error instanceof Error ? error.message : 'Failed to delete message';
       throw new WsException(message);
     }
+  }
+
+  // --- Notification ---
+  public sendNotification<T>(socketIds: string[], event: string, payload: T) {
+    if (!socketIds || socketIds.length === 0) return;
+
+    this.server.to(socketIds).emit(event, payload);
   }
 }
