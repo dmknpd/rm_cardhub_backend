@@ -146,14 +146,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
-      //TODO move to event
       if (shouldNotify && targetUserId) {
         this.chatEmitter.emitNewMessage(targetUserId, chatId, message.id);
-        // this.notificationService.notifyNewMessage(
-        //   recipientSocketIds,
-        //   chatId,
-        //   message,
-        // );
       }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
     } catch (error) {
