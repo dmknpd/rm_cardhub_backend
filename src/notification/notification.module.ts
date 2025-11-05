@@ -6,9 +6,10 @@ import { UserModule } from 'src/user/user.module';
 import { AuthModule } from 'src/user/auth/auth.module';
 import { CardModule } from 'src/card/card.module';
 import { NotificationListenerService } from './events/notification-listener.service';
+import { ChatModule } from 'src/chat/chat.module';
 
 @Module({
-  imports: [UserModule, AuthModule, CardModule],
+  imports: [UserModule, AuthModule, CardModule, ChatModule],
   providers: [
     NotificationGateway,
     NotificationService,

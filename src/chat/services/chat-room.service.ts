@@ -8,7 +8,7 @@ import { MessageResponseDto } from '../dto/message-response.dto';
 import { plainToInstance } from 'class-transformer';
 import { UserService } from 'src/user/services/user.service';
 import { UserSessionService } from '../../notification/service/users-session.service';
-import { NotificationService } from '../../notification/service/notification.service';
+import { Chat } from 'src/database/entities/chats/chat.entity';
 
 @Injectable()
 export class ChatRoomService {
@@ -16,7 +16,6 @@ export class ChatRoomService {
 
   constructor(
     private readonly userSessionService: UserSessionService,
-    private readonly notificationService: NotificationService,
     private readonly chatService: ChatService,
     private readonly messageService: MessageService,
     private readonly userService: UserService,
@@ -127,13 +126,16 @@ export class ChatRoomService {
 
     const messageResponse = this.convertToMessageResponse(message);
 
-    const { shouldNotify, recipientSocketIds } =
-      this.notificationService.getChatNotificationSockets(chat, userId, chatId);
+    const { shouldNotify, targetUserId } = this.shouldSendChatNotification(
+      chat,
+      userId,
+      chatId,
+    );
 
     return {
       message: messageResponse,
       shouldNotify,
-      recipientSocketIds,
+      targetUserId,
     };
   }
 
@@ -168,5 +170,32 @@ export class ChatRoomService {
     return plainToInstance(MessageResponseDto, messages, {
       excludeExtraneousValues: true,
     });
+  }
+
+  shouldSendChatNotification(chat: Chat, senderId: number, chatId: number) {
+    const targetUser = chat.users.find((u) => u.id !== senderId);
+
+    if (!targetUser) {
+      return { shouldNotify: false };
+    }
+
+    const userSessions = this.userSessionService.getUserSessions(targetUser.id);
+
+    if (!userSessions) {
+      return { shouldNotify: false };
+    }
+
+    const hasOtherActiveSockets = Array.from(userSessions.values()).some(
+      (session) => session.currentChatId !== chatId,
+    );
+
+    if (!hasOtherActiveSockets) {
+      return { shouldNotify: false };
+    }
+
+    return {
+      shouldNotify: true,
+      targetUserId: targetUser.id,
+    };
   }
 }

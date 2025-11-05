@@ -9,12 +9,40 @@ import {
   CARD_SET_COMPLETED_EVENT,
 } from 'src/card/events/card-emitter.service';
 import { NotificationService } from '../../notification/service/notification.service';
+import { NEW_MESSAGE_EVENT } from 'src/chat/events/chat-emitter.service';
 
 @Injectable()
 export class NotificationListenerService {
   private readonly logger = new Logger(NotificationListenerService.name);
 
   constructor(private readonly notificationService: NotificationService) {}
+
+  // --- Message ---
+  @OnEvent(NEW_MESSAGE_EVENT)
+  public async handleNewMessage(payload: {
+    userId: number;
+    chatId: number;
+    messageId: number;
+  }) {
+    const { userId, chatId, messageId } = payload;
+
+    try {
+      await this.notificationService.notifyNewMessage(
+        userId,
+        chatId,
+        messageId,
+      );
+
+      this.logger.log(
+        `Sent new message notification to user ${userId} for message ${messageId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send new message notification for user ${userId}, message ${messageId}`,
+        error,
+      );
+    }
+  }
 
   // --- Card ---
   @OnEvent(CARD_ACQUIRED_EVENT)

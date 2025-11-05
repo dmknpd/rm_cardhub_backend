@@ -25,9 +25,9 @@ import { JoinChatDto } from '../dto/chat.dto';
 import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
 import { ChatRoomService } from '../services/chat-room.service';
-import { NotificationService } from '../../notification/service/notification.service';
 import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
 import { UserSessionService } from 'src/notification/service/users-session.service';
+import { ChatEmitterService } from '../events/chat-emitter.service';
 
 config();
 const configService = new ConfigService();
@@ -50,8 +50,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly chatRoomService: ChatRoomService,
     private readonly userSessionService: UserSessionService,
-    private readonly notificationService: NotificationService,
     private readonly wsAuthService: WsAuthService,
+    private readonly chatEmitter: ChatEmitterService,
   ) {}
 
   public async handleConnection(@ConnectedSocket() client: Socket) {
@@ -141,17 +141,19 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, content } = data;
 
     try {
-      const { message, shouldNotify, recipientSocketIds } =
+      const { message, shouldNotify, targetUserId } =
         await this.chatRoomService.processSendMessages(chatId, userId, content);
 
       this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
-      if (shouldNotify && recipientSocketIds?.length) {
-        this.notificationService.notifyNewMessage(
-          recipientSocketIds,
-          chatId,
-          message,
-        );
+      //TODO move to event
+      if (shouldNotify && targetUserId) {
+        this.chatEmitter.emitNewMessage(targetUserId, chatId, message.id);
+        // this.notificationService.notifyNewMessage(
+        //   recipientSocketIds,
+        //   chatId,
+        //   message,
+        // );
       }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
     } catch (error) {
