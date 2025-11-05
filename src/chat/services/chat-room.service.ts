@@ -6,80 +6,32 @@ import { Socket } from 'socket.io';
 import { Message } from 'src/database/entities/chats/message.entity';
 import { MessageResponseDto } from '../dto/message-response.dto';
 import { plainToInstance } from 'class-transformer';
+import { UserService } from 'src/user/services/user.service';
+import { UserSessionService } from '../../notification/service/users-session.service';
 import { Chat } from 'src/database/entities/chats/chat.entity';
 
-interface UserSession {
-  socketId: string;
-  currentChatId: number | null;
-}
-
-interface NotificationData {
-  shouldNotify: boolean;
-  recipientSocketIds?: string[];
-}
-
 @Injectable()
-export class ChatGatewayService {
+export class ChatRoomService {
   private readonly MESSAGE_LIMIT = 20;
 
   constructor(
+    private readonly userSessionService: UserSessionService,
     private readonly chatService: ChatService,
     private readonly messageService: MessageService,
+    private readonly userService: UserService,
   ) {}
 
-  private readonly logger = new Logger(ChatGatewayService.name);
-
-  // --- User Session ---
-  private usersSessions = new Map<number, Set<UserSession>>();
-
-  public getUserSession(userId: number) {
-    return this.usersSessions.get(userId);
-  }
-
-  public getOnlineUsers() {
-    return Array.from(this.usersSessions.keys()).map((userId) => ({ userId }));
-  }
-
-  public setUserOnline(userId: number, socketId: string) {
-    if (!this.usersSessions.has(userId)) {
-      this.usersSessions.set(userId, new Set());
-    }
-
-    const sessions = this.usersSessions.get(userId);
-    if (sessions) {
-      sessions.add({ socketId, currentChatId: null });
-    }
-
-    this.logger.log(`User ${userId} connected on socket ${socketId}`);
-  }
-
-  public clearSessionBySocket(socketId: string) {
-    for (const [userId, sessions] of this.usersSessions.entries()) {
-      for (const session of sessions) {
-        if (session.socketId === socketId) {
-          sessions.delete(session);
-          this.logger.log(`Removed socket ${socketId} for user ${userId}`);
-
-          if (sessions.size === 0) {
-            this.usersSessions.delete(userId);
-          }
-          return;
-        }
-      }
-    }
-  }
+  private readonly logger = new Logger(ChatRoomService.name);
 
   // --- Chat Room ---
   private async joinChatRoom(chatId: number, userId: number, client: Socket) {
-    const userSessions = this.usersSessions.get(userId);
+    const userSessions = this.userSessionService.getUserSessions(userId);
 
     if (!userSessions) {
       return;
     }
 
-    const session = Array.from(userSessions).find(
-      (session) => session.socketId === client.id,
-    );
+    const session = userSessions.get(client.id);
 
     if (session) {
       session.currentChatId = chatId;
@@ -93,16 +45,21 @@ export class ChatGatewayService {
     userId: number,
     client: Socket,
   ) {
-    const userSessions = this.usersSessions.get(userId);
-    const session = Array.from(userSessions || []).find(
-      (session) => session.socketId === client.id,
-    );
+    const userSessions = this.userSessionService.getUserSessions(userId);
+
+    const session = userSessions?.get(client.id);
 
     if (session?.currentChatId && session.currentChatId !== chatId) {
       await client.leave(`chat_${session.currentChatId}`);
-      this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
       session.currentChatId = null;
+
+      this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
     }
+  }
+
+  public async updateLastVisit(userId: number) {
+    await this.userService.updateLastVisit(userId);
+    this.logger.log(`User ${userId} last visit updated`);
   }
 
   // --- Chat Events ---
@@ -169,7 +126,7 @@ export class ChatGatewayService {
 
     const messageResponse = this.convertToMessageResponse(message);
 
-    const { shouldNotify, recipientSocketIds } = this.getNotificationData(
+    const { shouldNotify, targetUserId } = this.shouldSendChatNotification(
       chat,
       userId,
       chatId,
@@ -178,7 +135,7 @@ export class ChatGatewayService {
     return {
       message: messageResponse,
       shouldNotify,
-      recipientSocketIds,
+      targetUserId,
     };
   }
 
@@ -204,40 +161,41 @@ export class ChatGatewayService {
     await this.messageService.deleteUserMessage(messageId, userId);
   }
 
-  // --- Notification ---
-  private getNotificationData(
-    chat: Chat,
-    senderId: number,
-    chatId: number,
-  ): NotificationData {
-    const targetUser = chat.users.find((u) => u.id !== senderId);
-    if (!targetUser) {
-      return { shouldNotify: false };
-    }
-
-    const userSessions = this.usersSessions.get(targetUser.id);
-
-    if (!userSessions) {
-      return { shouldNotify: false };
-    }
-
-    const recipientSockets = Array.from(userSessions)
-      .filter((session) => session.currentChatId !== chatId)
-      .map((session) => session.socketId);
-
-    if (recipientSockets.length === 0) {
-      return { shouldNotify: false };
-    }
-
-    return { shouldNotify: true, recipientSocketIds: recipientSockets };
-  }
-
   // --- Utils ---
+  private convertToMessageResponse(messages: Message[]): MessageResponseDto[];
+  private convertToMessageResponse(message: Message): MessageResponseDto;
   private convertToMessageResponse(
     messages: Message | Message[],
   ): MessageResponseDto | MessageResponseDto[] {
     return plainToInstance(MessageResponseDto, messages, {
       excludeExtraneousValues: true,
     });
+  }
+
+  shouldSendChatNotification(chat: Chat, senderId: number, chatId: number) {
+    const targetUser = chat.users.find((u) => u.id !== senderId);
+
+    if (!targetUser) {
+      return { shouldNotify: false };
+    }
+
+    const userSessions = this.userSessionService.getUserSessions(targetUser.id);
+
+    if (!userSessions) {
+      return { shouldNotify: false };
+    }
+
+    const hasOtherActiveSockets = Array.from(userSessions.values()).some(
+      (session) => session.currentChatId !== chatId,
+    );
+
+    if (!hasOtherActiveSockets) {
+      return { shouldNotify: false };
+    }
+
+    return {
+      shouldNotify: true,
+      targetUserId: targetUser.id,
+    };
   }
 }

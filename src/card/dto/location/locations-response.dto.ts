@@ -16,9 +16,6 @@ export class LocationResponseDto {
   dimension: string;
 
   @Expose()
-  url: string;
-
-  @Expose()
   created_at: Date;
 
   @Expose()

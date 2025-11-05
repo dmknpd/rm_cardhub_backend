@@ -4,13 +4,13 @@ import { TransactionService } from '../services/transaction.service';
 import { TransactionResponseDto } from '../dto/transaction-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import {
   PaginatedSuccessResponse,
   SuccessResponse,
 } from 'src/common/types/success-response';
-import { AdminGuard } from 'src/common/guards/admin.guard';
+import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 
 @Controller('transactions')
 export class TransactionController {

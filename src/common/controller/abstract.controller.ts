@@ -1,8 +1,8 @@
 import { Delete, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { ObjectLiteral } from 'typeorm';
 
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
-import { AdminGuard } from 'src/common/guards/admin.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
+import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import {
   PaginatedSuccessResponse,
   SuccessResponse,

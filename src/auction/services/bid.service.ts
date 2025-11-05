@@ -12,6 +12,8 @@ import { AuctionService } from './auction.service';
 import { EntityManager } from 'typeorm';
 import { TransactionService } from 'src/transaction/services/transaction.service';
 import { UserService } from 'src/user/services/user.service';
+import { UserCardService } from 'src/card/services/user-card.service';
+import { AuctionEmitterService } from '../events/auction-emitter.service';
 
 @Injectable()
 export class BidService extends AbstractService<Bid, BidRepository> {
@@ -20,6 +22,8 @@ export class BidService extends AbstractService<Bid, BidRepository> {
     private readonly auctionService: AuctionService,
     private readonly transactionService: TransactionService,
     private readonly userService: UserService,
+    private readonly userCardService: UserCardService,
+    private readonly auctionEmitter: AuctionEmitterService,
   ) {
     super(bidRepository, 'Bid');
   }
@@ -46,13 +50,27 @@ export class BidService extends AbstractService<Bid, BidRepository> {
 
         const now = new Date();
         if (auction.end_time <= now) {
-          this.auctionService.emitAuctionEndEvent(auctionId);
+          this.auctionEmitter.emitAuctionEndEvent(auctionId);
 
           throw new BadRequestException('Auction already ended.');
         }
 
         if (auction.createdBy.id === userId) {
           throw new BadRequestException('You cannot bid on your own auction.');
+        }
+
+        //Validate Card
+        const cardId = auction.userCard.card.id;
+        const ownsSameCard = await this.userCardService.userHasCardWithManager(
+          manager,
+          userId,
+          cardId,
+        );
+
+        if (ownsSameCard) {
+          throw new BadRequestException(
+            'You already own a card of this type and cannot bid on it.',
+          );
         }
 
         //Validate Balance
@@ -70,7 +88,7 @@ export class BidService extends AbstractService<Bid, BidRepository> {
           );
         }
 
-        //Validate bid
+        //Validate Bid
         const highestBid =
           await this.repository.findHighestBidAndUserWithManager(
             manager,

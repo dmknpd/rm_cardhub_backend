@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
 
 import { UserService } from '../services/user.service';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UserResponseDto } from '../dto/user-response.dto';
 import { SuccessResponse } from 'src/common/types/success-response';
 import {
@@ -11,7 +11,7 @@ import {
 } from '../dto/update-user.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { AdminGuard } from 'src/common/guards/admin.guard';
+import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Controller('users')

@@ -104,7 +104,7 @@ export class UserService extends AbstractService<User, UserRepository> {
 
   // --- Rating ---
   public async setRating(userId: number, rating: number): Promise<User | null> {
-    return this.update(userId, { rating });
+    return this.repository.updateUserRating(userId, rating);
   }
 
   public async incrementRating(
@@ -115,7 +115,7 @@ export class UserService extends AbstractService<User, UserRepository> {
 
     const newRating = user.rating + amount;
 
-    return this.update(userId, { rating: newRating });
+    return this.repository.updateUserRating(userId, newRating);
   }
 
   public async decrementRating(
@@ -126,7 +126,7 @@ export class UserService extends AbstractService<User, UserRepository> {
 
     const newRating = Math.max(0, user.rating - amount);
 
-    return this.update(userId, { rating: newRating });
+    return this.repository.updateUserRating(userId, newRating);
   }
 
   // --- Balance ---

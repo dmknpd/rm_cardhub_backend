@@ -13,7 +13,7 @@ import { Socket } from 'socket.io';
 import { config } from 'dotenv';
 import { Server } from 'socket.io';
 import { Logger, UseFilters, UseGuards, UsePipes } from '@nestjs/common';
-import { WsJwtGuard } from 'src/common/guards/ws-auth.guard';
+import { WsJwtGuard } from 'src/user/auth/guards/ws-auth.guard';
 import { WsCurrentUser } from 'src/common/decorators/ws-current-user.decorator';
 import {
   CreateMessageDto,
@@ -24,7 +24,10 @@ import {
 import { JoinChatDto } from '../dto/chat.dto';
 import { WsAllExceptionsFilter } from 'src/common/filters/ws-all-exception.filter';
 import { GlobalValidationPipe } from 'src/common/pipes/global-validation.pipe';
-import { ChatGatewayService } from '../services/chat-gateway.service';
+import { ChatRoomService } from '../services/chat-room.service';
+import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
+import { UserSessionService } from 'src/notification/service/users-session.service';
+import { ChatEmitterService } from '../events/chat-emitter.service';
 
 config();
 const configService = new ConfigService();
@@ -44,26 +47,22 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
-  constructor(private readonly chatGatewayService: ChatGatewayService) {}
+  constructor(
+    private readonly chatRoomService: ChatRoomService,
+    private readonly userSessionService: UserSessionService,
+    private readonly wsAuthService: WsAuthService,
+    private readonly chatEmitter: ChatEmitterService,
+  ) {}
 
-  handleConnection(client: Socket) {
+  public async handleConnection(@ConnectedSocket() client: Socket) {
     this.logger.log(`Client connected: ${client.id}`);
-  }
 
-  handleDisconnect(client: Socket) {
-    this.logger.log(`Client disconnected: ${client.id}`);
-
-    this.chatGatewayService.clearSessionBySocket(client.id);
-  }
-
-  @UseGuards(WsJwtGuard)
-  @SubscribeMessage('setOnline')
-  public handleSetOnline(
-    @WsCurrentUser('userId') userId: number,
-    @ConnectedSocket() client: Socket,
-  ) {
     try {
-      this.chatGatewayService.setUserOnline(userId, client.id);
+      const { userId } = await this.wsAuthService.authenticateSocket(client);
+      this.userSessionService.addUserSocket(userId, client.id);
+
+      const onlineUsers = this.userSessionService.getOnlineUsers();
+      this.server.emit('onlineUsers', onlineUsers);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to set user online';
@@ -71,20 +70,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  //TODO make auto
-  @UseGuards(WsJwtGuard)
-  @SubscribeMessage('getOnlineUsers')
-  public handleGetOnlineUsers(@ConnectedSocket() client: Socket) {
-    try {
-      const onlineUsers = this.chatGatewayService.getOnlineUsers();
-      client.emit('onlineUsers', onlineUsers);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to get online users';
-      throw new WsException(message);
-    }
+  public async handleDisconnect(client: Socket) {
+    await this.userSessionService.clearSessionBySocket(client.id);
+
+    this.logger.log(`Client disconnected: ${client.id}`);
   }
 
+  // --- Chat Room ---
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('joinChat')
   public async handleJoinChat(
@@ -95,7 +87,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId } = data;
 
     try {
-      const result = await this.chatGatewayService.processJoinChat(
+      const result = await this.chatRoomService.processJoinChat(
         chatId,
         userId,
         client,
@@ -121,7 +113,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, skip } = data;
 
     try {
-      const result = await this.chatGatewayService.processLoadMoreMessages(
+      const result = await this.chatRoomService.processLoadMoreMessages(
         chatId,
         userId,
         skip,
@@ -149,21 +141,13 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, content } = data;
 
     try {
-      const { message, shouldNotify, recipientSocketIds } =
-        await this.chatGatewayService.processSendMessages(
-          chatId,
-          userId,
-          content,
-        );
+      const { message, shouldNotify, targetUserId } =
+        await this.chatRoomService.processSendMessages(chatId, userId, content);
 
       this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
-      if (shouldNotify && recipientSocketIds?.length) {
-        recipientSocketIds.forEach((socketId) => {
-          this.server
-            .to(socketId)
-            .emit('newMessageNotification', { chatId: data.chatId, message });
-        });
+      if (shouldNotify && targetUserId) {
+        this.chatEmitter.emitNewMessage(targetUserId, chatId, message.id);
       }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
     } catch (error) {
@@ -182,7 +166,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, messageId, content } = data;
 
     try {
-      const { message } = await this.chatGatewayService.processUpdateMessage(
+      const { message } = await this.chatRoomService.processUpdateMessage(
         messageId,
         userId,
         content,
@@ -212,7 +196,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, messageId } = data;
 
     try {
-      await this.chatGatewayService.processDeleteMessage(messageId, userId);
+      await this.chatRoomService.processDeleteMessage(messageId, userId);
 
       this.server.to(`chat_${chatId}`).emit('messageDeleted', {
         chatId,

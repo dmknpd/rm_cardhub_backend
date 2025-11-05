@@ -10,7 +10,7 @@ import {
 
 import { ChatService } from '../services/chat.service';
 import { ChatResponseDto } from '../dto/chat-response.dto';
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { CreateChatDto } from '../dto/chat.dto';
