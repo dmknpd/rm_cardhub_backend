@@ -13,6 +13,7 @@ import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import { UserRole } from 'src/database/entities/users/user.entity';
+import { OwnerGuard } from '../auth/guards/owner.guard';
 
 @Controller('users')
 export class UserController {
@@ -22,17 +23,19 @@ export class UserController {
   @Get(':id')
   public async getUser(
     @Param('id') id: number,
+    @CurrentUser('userId') currentUserId: number,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const user = await this.userService.getById(id);
+    const isOwnProfile = currentUserId === id;
 
     return {
       message: 'User fetched successfully',
-      data: transformToDto(UserResponseDto, user, role),
+      data: transformToDto(UserResponseDto, user, role, isOwnProfile),
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @Patch(':id')
   public async updateUser(
     @Param('id') id: number,

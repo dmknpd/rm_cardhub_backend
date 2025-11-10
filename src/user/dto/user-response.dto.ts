@@ -9,10 +9,10 @@ export class UserResponseDto {
   @Expose()
   login: string;
 
-  @Expose({ groups: [UserRole.ADMIN] })
+  @Expose({ groups: [UserRole.ADMIN, 'owner'] })
   email: string;
 
-  @Expose({ groups: [UserRole.ADMIN] })
+  @Expose()
   role: UserRole;
 
   @Expose()
