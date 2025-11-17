@@ -5,6 +5,7 @@ import {
   IsUrl,
   IsEnum,
   IsNotEmpty,
+  MinLength,
 } from 'class-validator';
 import {
   CardRarity,
@@ -13,6 +14,7 @@ import {
 
 export class CreateCardDto {
   @IsNotEmpty({ message: 'Name is required' })
+  @MinLength(3, { message: 'Name must be at least 3 characters' })
   @MaxLength(100, { message: 'Name must be at most 100 characters' })
   name: string;
 

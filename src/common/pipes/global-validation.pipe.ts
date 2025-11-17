@@ -16,4 +16,7 @@ export const GlobalValidationPipe = new ValidationPipe({
 
     throw new ValidationException(formattedErrors);
   },
+  transformOptions: {
+    enableImplicitConversion: true,
+  },
 });
