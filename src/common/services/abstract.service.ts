@@ -35,8 +35,9 @@ export abstract class AbstractService<
     skip: number,
     take: number,
     relations?: string[],
+    order?: FindOptionsOrder<T>,
   ): Promise<[T[], number]> {
-    return this.repository.findAllAndCount(skip, take, relations);
+    return this.repository.findAllAndCount(skip, take, relations, order);
   }
 
   public async getAllPaginatedWithFilterAndOrder(
