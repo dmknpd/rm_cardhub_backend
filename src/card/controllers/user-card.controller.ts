@@ -20,10 +20,15 @@ import { UserCardService } from '../services/user-card.service';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { UserCardResponseDto } from '../dto/user-card/user-card-response.dto';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
+import { UserService } from 'src/user/services/user.service';
+import { UserResponseDto } from 'src/user/dto/user-response.dto';
 
 @Controller('users/:userId/cards')
 export class UserCardController {
-  constructor(private readonly userCardService: UserCardService) {}
+  constructor(
+    private readonly userCardService: UserCardService,
+    private readonly userService: UserService,
+  ) {}
 
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Post(':cardId')
@@ -47,7 +52,12 @@ export class UserCardController {
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
-  ): Promise<PaginatedSuccessResponse<UserCardResponseDto>> {
+  ): Promise<
+    PaginatedSuccessResponse<{
+      userCards: UserCardResponseDto;
+      user: UserResponseDto;
+    }>
+  > {
     const skip = (page - 1) * limit;
 
     const [userCards, total] = await this.userCardService.getUserCardsPaginated(
@@ -56,9 +66,14 @@ export class UserCardController {
       limit,
     );
 
+    const user = await this.userService.getById(userId);
+
     return {
       message: 'User Cards fetched successfully',
-      data: transformToDto(UserCardResponseDto, userCards, role),
+      data: {
+        userCards: transformToDto(UserCardResponseDto, userCards, role),
+        user: transformToDto(UserResponseDto, user, role),
+      },
       pagination: {
         total,
         page,
