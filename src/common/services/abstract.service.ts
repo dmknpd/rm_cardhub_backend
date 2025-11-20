@@ -3,6 +3,7 @@ import {
   DeepPartial,
   FindOptionsOrder,
   FindOptionsWhere,
+  ILike,
   ObjectLiteral,
 } from 'typeorm';
 
@@ -16,6 +17,7 @@ export abstract class AbstractService<
   protected constructor(
     protected readonly repository: R,
     protected readonly entityName: string,
+    protected readonly searchField?: keyof T,
   ) {}
 
   // --- CREATE ---
@@ -40,18 +42,34 @@ export abstract class AbstractService<
     return this.repository.findAllAndCount(skip, take, relations, order);
   }
 
-  public async getAllPaginatedWithFilterAndOrder(
+  public async getAllPaginatedWithSearch(
     skip: number,
     take: number,
-    where?: FindOptionsWhere<T>,
-    order?: FindOptionsOrder<T>,
+    search?: string,
+    sort?: keyof T,
+    order?: 'ASC' | 'DESC',
     relations?: string[],
   ): Promise<[T[], number]> {
+    let where: FindOptionsWhere<T> | undefined;
+
+    if (search && !!this.searchField) {
+      where = {
+        [this.searchField]: ILike(`%${search}%`),
+      } as FindOptionsWhere<T>;
+    }
+
+    const finalSort = sort ?? 'created_at';
+    const finalDirection = (order ?? 'DESC').toUpperCase();
+
+    const finalOrder = {
+      [finalSort]: finalDirection,
+    } as FindOptionsOrder<T>;
+
     return this.repository.findAllAndCountWithFilterAndOrder(
       skip,
       take,
       where,
-      order,
+      finalOrder,
       relations,
     );
   }

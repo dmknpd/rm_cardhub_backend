@@ -18,7 +18,12 @@ import {
 import { CardResponseDto } from '../dto/card/card-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { CreateCardDto, UpdateCardDto } from '../dto/card/card.dto';
+import {
+  CreateCardDto,
+  SetCardEpisodesDto,
+  SetCardLocationDto,
+  UpdateCardDto,
+} from '../dto/card/card.dto';
 import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { Card } from 'src/database/entities/cards/card.entity';
@@ -69,15 +74,19 @@ export class CardController extends AbstractController<
     @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
+    @Query('orderBy') orderBy?: keyof Card,
+    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'DESC',
+    @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<CardResponseDto>> {
     const role = currentUser ? currentUser.role : UserRole.USER;
     const skip = (page - 1) * limit;
 
-    const [entities, total] = await this.service.getAllPaginated(
+    const [entities, total] = await this.service.getAllPaginatedWithSearch(
       skip,
       limit,
-      undefined,
-      { created_at: 'ASC' },
+      search,
+      orderBy,
+      orderDir,
     );
 
     return {
@@ -89,6 +98,39 @@ export class CardController extends AbstractController<
         totalPages: Math.ceil(total / limit),
         limit,
       },
+    };
+  }
+
+  // --- Location ---
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id/location')
+  public async setLocation(
+    @Param('id') id: number,
+    @Body() dto: SetCardLocationDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<CardResponseDto>> {
+    const { locationId } = dto;
+    const card = await this.service.setLocation(id, locationId);
+
+    return {
+      message: 'Location set successfully',
+      data: transformToDto(CardResponseDto, card, role),
+    };
+  }
+
+  // --- Episodes ---
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @Patch(':id/episodes')
+  public async setEpisodes(
+    @Param('id') id: number,
+    @Body() dto: SetCardEpisodesDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<CardResponseDto>> {
+    const card = await this.service.setEpisodes(id, dto.episodesIds);
+
+    return {
+      message: 'Episodes added successfully',
+      data: transformToDto(CardResponseDto, card, role),
     };
   }
 }

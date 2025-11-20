@@ -6,6 +6,8 @@ import {
   IsEnum,
   IsNotEmpty,
   MinLength,
+  IsArray,
+  ArrayNotEmpty,
 } from 'class-validator';
 import {
   CardRarity,
@@ -36,3 +38,15 @@ export class CreateCardDto {
 }
 
 export class UpdateCardDto extends PartialType(CreateCardDto) {}
+
+export class SetCardLocationDto {
+  @IsNotEmpty({ message: 'Location Id is required' })
+  locationId: number;
+}
+
+export class SetCardEpisodesDto {
+  @IsNotEmpty({ message: 'Episodes Ids is required' })
+  @IsArray({ message: 'Episodes Ids must be an array' })
+  @ArrayNotEmpty({ message: 'Episodes Ids cannot be empty' })
+  episodesIds: number[];
+}

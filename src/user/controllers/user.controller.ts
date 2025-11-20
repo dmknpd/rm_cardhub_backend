@@ -1,9 +1,20 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 
 import { UserService } from '../services/user.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UserResponseDto } from '../dto/user-response.dto';
-import { SuccessResponse } from 'src/common/types/success-response';
+import {
+  PaginatedSuccessResponse,
+  SuccessResponse,
+} from 'src/common/types/success-response';
 import {
   UpdateUserDto,
   UpdateUserRatingDto,
@@ -90,6 +101,34 @@ export class UserController {
     return {
       message: 'Your balance fetched successfully',
       data: { balance },
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get()
+  public async getAllPaginated(
+    @CurrentUser('role') role: UserRole,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 20,
+  ): Promise<PaginatedSuccessResponse<UserResponseDto>> {
+    const skip = (page - 1) * limit;
+
+    const [entities, total] = await this.userService.getAllPaginated(
+      skip,
+      limit,
+      undefined,
+      { created_at: 'ASC' },
+    );
+
+    return {
+      message: 'Users fetched successfully',
+      data: transformToDto(UserResponseDto, entities, role),
+      pagination: {
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
+      },
     };
   }
 }

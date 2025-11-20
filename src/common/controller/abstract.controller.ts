@@ -1,5 +1,5 @@
 import { Delete, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { FindOptionsOrder, ObjectLiteral } from 'typeorm';
+import { ObjectLiteral } from 'typeorm';
 
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { AdminGuard } from 'src/user/auth/guards/admin.guard';
@@ -31,22 +31,18 @@ export abstract class AbstractController<
     @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
-    @Query('orderBy') orderBy?: string,
+    @Query('orderBy') orderBy?: keyof Entity,
     @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'DESC',
+    @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<ResponseDto>> {
     const skip = (page - 1) * limit;
 
-    const order: FindOptionsOrder<Entity> | undefined = orderBy
-      ? ({
-          [orderBy]: orderDir.toUpperCase() as 'ASC' | 'DESC',
-        } as FindOptionsOrder<Entity>)
-      : undefined;
-
-    const [entities, total] = await this.service.getAllPaginated(
+    const [entities, total] = await this.service.getAllPaginatedWithSearch(
       skip,
       limit,
-      undefined,
-      order,
+      search,
+      orderBy,
+      orderDir,
     );
 
     return {
