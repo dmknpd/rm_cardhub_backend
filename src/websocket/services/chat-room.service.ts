@@ -1,0 +1,194 @@
+import { Injectable, Logger } from '@nestjs/common';
+
+import { ChatService } from '../../chat/services/chat.service';
+import { MessageService } from '../../chat/services/message.service';
+import { Socket } from 'socket.io';
+import { Message } from 'src/database/entities/chats/message.entity';
+import { MessageResponseDto } from '../../chat/dto/message-response.dto';
+import { plainToInstance } from 'class-transformer';
+import { Chat } from 'src/database/entities/chats/chat.entity';
+import { UserSessionService } from 'src/websocket/services/users-session.service';
+
+@Injectable()
+export class ChatRoomService {
+  private readonly MESSAGE_LIMIT = 20;
+
+  constructor(
+    private readonly userSessionService: UserSessionService,
+    private readonly chatService: ChatService,
+    private readonly messageService: MessageService,
+  ) {}
+
+  private readonly logger = new Logger(ChatRoomService.name);
+
+  // --- Chat Room ---
+  private async joinChatRoom(chatId: number, userId: number, client: Socket) {
+    const userSessions = this.userSessionService.getUserSessions(userId);
+
+    if (!userSessions) {
+      return;
+    }
+
+    const session = userSessions.get(client.id);
+
+    if (session) {
+      session.currentChatId = chatId;
+    }
+
+    await client.join(`chat_${chatId}`);
+  }
+
+  public async leavePreviousChatRoom(
+    chatId: number,
+    userId: number,
+    client: Socket,
+  ) {
+    const userSessions = this.userSessionService.getUserSessions(userId);
+
+    const session = userSessions?.get(client.id);
+
+    if (session?.currentChatId && session.currentChatId !== chatId) {
+      await client.leave(`chat_${session.currentChatId}`);
+      session.currentChatId = null;
+
+      this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
+    }
+  }
+
+  // --- Chat Events ---
+  public async processJoinChat(chatId: number, userId: number, client: Socket) {
+    await this.chatService.getChatWithUsersById(chatId, userId);
+
+    await this.leavePreviousChatRoom(chatId, userId, client);
+
+    const [messages, total] =
+      await this.messageService.getChatMessagesPaginated(
+        chatId,
+        0,
+        this.MESSAGE_LIMIT,
+      );
+
+    const messageResponse = this.convertToMessageResponse(messages);
+
+    await this.joinChatRoom(chatId, userId, client);
+
+    return {
+      chatId,
+      messages: messageResponse,
+      total,
+      hasMore: total > this.MESSAGE_LIMIT,
+    };
+  }
+
+  public async processLoadMoreMessages(
+    chatId: number,
+    userId: number,
+    skip: number,
+  ) {
+    await this.chatService.getChatWithUsersById(chatId, userId);
+
+    const [messages, total] =
+      await this.messageService.getChatMessagesPaginated(
+        chatId,
+        skip,
+        this.MESSAGE_LIMIT,
+      );
+
+    const messageResponse = this.convertToMessageResponse(messages);
+
+    return {
+      chatId,
+      messages: messageResponse,
+      total,
+      hasMore: skip + messages.length < total,
+    };
+  }
+
+  public async processSendMessages(
+    chatId: number,
+    userId: number,
+    content: string,
+  ) {
+    const chat = await this.chatService.getChatWithUsersById(chatId, userId);
+
+    const message = await this.messageService.createMessage(
+      chatId,
+      userId,
+      content,
+    );
+
+    const messageResponse = this.convertToMessageResponse(message);
+
+    const { shouldNotify, targetUserId } = this.shouldSendChatNotification(
+      chat,
+      userId,
+      chatId,
+    );
+
+    return {
+      message: messageResponse,
+      shouldNotify,
+      targetUserId,
+    };
+  }
+
+  public async processUpdateMessage(
+    messageId: number,
+    userId: number,
+    content: string,
+  ) {
+    const updatedMessage = await this.messageService.updateMessage(
+      messageId,
+      userId,
+      content,
+    );
+
+    const messageResponse = this.convertToMessageResponse(updatedMessage);
+
+    return {
+      message: messageResponse,
+    };
+  }
+
+  public async processDeleteMessage(messageId: number, userId: number) {
+    await this.messageService.deleteUserMessage(messageId, userId);
+  }
+
+  // --- Utils ---
+  private convertToMessageResponse(messages: Message[]): MessageResponseDto[];
+  private convertToMessageResponse(message: Message): MessageResponseDto;
+  private convertToMessageResponse(
+    messages: Message | Message[],
+  ): MessageResponseDto | MessageResponseDto[] {
+    return plainToInstance(MessageResponseDto, messages, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  shouldSendChatNotification(chat: Chat, senderId: number, chatId: number) {
+    const targetUser = chat.users.find((u) => u.id !== senderId);
+
+    if (!targetUser) {
+      return { shouldNotify: false };
+    }
+
+    const userSessions = this.userSessionService.getUserSessions(targetUser.id);
+
+    if (!userSessions) {
+      return { shouldNotify: false };
+    }
+
+    const hasOtherActiveSockets = Array.from(userSessions.values()).some(
+      (session) => session.currentChatId !== chatId,
+    );
+
+    if (!hasOtherActiveSockets) {
+      return { shouldNotify: false };
+    }
+
+    return {
+      shouldNotify: true,
+      targetUserId: targetUser.id,
+    };
+  }
+}

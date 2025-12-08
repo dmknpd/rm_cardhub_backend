@@ -15,7 +15,7 @@ export class LocationService extends AbstractService<
   LocationRepository
 > {
   constructor(locationRepository: LocationRepository) {
-    super(locationRepository, 'Location');
+    super(locationRepository, 'Location', 'name');
   }
 
   public async createLocation(dto: CreateLocationDto): Promise<Location> {

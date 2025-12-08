@@ -10,7 +10,7 @@ export class EpisodeResponseDto {
   name: string;
 
   @Expose()
-  aid_date: Date;
+  air_date: Date;
 
   @Expose()
   episode: string;

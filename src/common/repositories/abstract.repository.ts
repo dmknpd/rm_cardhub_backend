@@ -36,11 +36,13 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     skip: number,
     take: number,
     relations?: string[],
+    order?: FindOptionsOrder<T>,
   ): Promise<[T[], number]> {
     return this.repository.findAndCount({
       skip,
       take,
       relations,
+      order,
     });
   }
 

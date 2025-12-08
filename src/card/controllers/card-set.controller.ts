@@ -10,12 +10,12 @@ import {
 } from '@nestjs/common';
 import { CardSetService } from '../services/card-set.service';
 
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { CardSetResponseDto } from '../dto/card-set/card-set-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
-import { AdminGuard } from 'src/common/guards/admin.guard';
+import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import {
   CreateCardSetDto,
   UpdateCardSetDto,

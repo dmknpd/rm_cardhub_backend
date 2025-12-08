@@ -21,6 +21,8 @@ import { Episode } from 'src/database/entities/cards/episode.entity';
 import { EpisodeController } from './controllers/episode.controller';
 import { EpisodeService } from './services/episode.service';
 import { EpisodeRepository } from './repositories/episode.repository';
+import { CardEmitterService } from './events/card-emitter.service';
+import { CardListenerService } from './events/card-listener.service';
 
 @Module({
   imports: [
@@ -45,7 +47,9 @@ import { EpisodeRepository } from './repositories/episode.repository';
     LocationRepository,
     EpisodeService,
     EpisodeRepository,
+    CardEmitterService,
+    CardListenerService,
   ],
-  exports: [CardService, UserCardService],
+  exports: [CardService, CardSetService, UserCardService, CardEmitterService],
 })
 export class CardModule {}

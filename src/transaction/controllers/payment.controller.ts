@@ -9,7 +9,7 @@ import {
 import type { RawBodyRequest } from '@nestjs/common';
 
 import { PaymentService } from '../services/payment.service';
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';

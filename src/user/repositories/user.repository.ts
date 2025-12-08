@@ -17,4 +17,13 @@ export class UserRepository extends AbstractRepository<User> {
   public async findOneByEmail(email: string): Promise<User | null> {
     return this.findOne({ email });
   }
+
+  public async updateUserRating(
+    userId: number,
+    rating: number,
+  ): Promise<User | null> {
+    const result = await this.update(userId, { rating });
+
+    return result;
+  }
 }

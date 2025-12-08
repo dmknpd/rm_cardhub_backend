@@ -2,6 +2,7 @@ import { AbstractService } from 'src/common/services/abstract.service';
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 
@@ -13,6 +14,9 @@ import {
 } from '../dto/card-set/card-set.dto';
 import { CardService } from './card.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
+import { UserCardService } from './user-card.service';
+import { UserService } from 'src/user/services/user.service';
+import { CardEmitterService } from '../events/card-emitter.service';
 
 @Injectable()
 export class CardSetService extends AbstractService<
@@ -21,10 +25,15 @@ export class CardSetService extends AbstractService<
 > {
   constructor(
     cardSetRepository: CardSetRepository,
-    private cardService: CardService,
+    private readonly cardService: CardService,
+    private readonly userService: UserService,
+    private readonly userCardService: UserCardService,
+    private readonly cardEmitter: CardEmitterService,
   ) {
-    super(cardSetRepository, 'Card Set');
+    super(cardSetRepository, 'Card Set', 'name');
   }
+
+  private readonly logger = new Logger(CardSetService.name);
 
   public async createCardSet(dto: CreateCardSetDto): Promise<CardSet> {
     const { name, bonus_rating, cardsId } = dto;
@@ -115,5 +124,114 @@ export class CardSetService extends AbstractService<
 
   public async getCardSetWithCards(id: number): Promise<CardSet> {
     return this.getById(id, ['cards']);
+  }
+
+  public async getCardSetsByCardId(cardId: number): Promise<CardSet[]> {
+    return this.repository.findCardSetsByCardId(cardId);
+  }
+
+  //--- Card Set Rating ---
+  public async handleCompletedCardSets(
+    userId: number,
+    cardId: number,
+  ): Promise<void> {
+    await this.updateSetBonuses(userId, cardId, 'increment');
+  }
+
+  public async handleRemovedCardFromSet(
+    userId: number,
+    cardId: number,
+  ): Promise<void> {
+    await this.updateSetBonuses(userId, cardId, 'decrement');
+  }
+
+  // --- Check User Card Set ---
+  public async getSetsCompletedWithCard(
+    userId: number,
+    cardId: number,
+  ): Promise<CardSet[]> {
+    const relevantCardSets = await this.getCardSetsByCardId(cardId);
+    const completedSets: CardSet[] = [];
+
+    for (const cardSet of relevantCardSets) {
+      const isCompleted = await this.isCardSetCompleted(userId, cardSet);
+      if (isCompleted) {
+        completedSets.push(cardSet);
+      }
+    }
+
+    return completedSets;
+  }
+
+  private async isCardSetCompleted(
+    userId: number,
+    cardSet: CardSet,
+  ): Promise<boolean> {
+    if (!cardSet.cards || cardSet.cards.length === 0) {
+      return false;
+    }
+
+    const setCardIds = cardSet.cards.map((card) => card.id);
+
+    const userCardIds = await this.userCardService.getUserCardsIds(userId);
+
+    const hasAllCards = setCardIds.every((id) => userCardIds.includes(id));
+
+    return hasAllCards;
+  }
+
+  private async updateSetBonuses(
+    userId: number,
+    cardId: number,
+    action: 'increment' | 'decrement',
+  ): Promise<void> {
+    const sets = await this.getCardSetsByCardId(cardId);
+
+    if (sets.length === 0) return;
+
+    const userCardIds = await this.userCardService.getUserCardsIds(userId);
+
+    for (const set of sets) {
+      const setCardIds = set.cards.map((card) => card.id);
+
+      if (action === 'increment') {
+        const setWillBeCompleted = setCardIds.every(
+          (id) => id === cardId || userCardIds.includes(id),
+        );
+
+        if (setWillBeCompleted) {
+          await this.userService.incrementRating(userId, set.bonus_rating);
+
+          this.logger.log(
+            `User ${userId} completed set "${set.name}" +${set.bonus_rating} bonus rating`,
+          );
+
+          setImmediate(() => {
+            this.cardEmitter.emitCardSetCompleted(userId, set.id);
+          });
+        }
+      } else if (action === 'decrement') {
+        const setWasCompleted = setCardIds.every((id) =>
+          userCardIds.includes(id),
+        );
+        const setWillBeCompleted = setCardIds
+          .filter((id) => id !== cardId)
+          .every((id) => userCardIds.includes(id));
+
+        const setIsBroken = setWasCompleted && !setWillBeCompleted;
+
+        if (setIsBroken) {
+          await this.userService.decrementRating(userId, set.bonus_rating);
+
+          this.logger.log(
+            `User ${userId} broke set "${set.name}" -${set.bonus_rating} bonus rating`,
+          );
+
+          setImmediate(() => {
+            this.cardEmitter.emitCardSetBroken(userId, set.id);
+          });
+        }
+      }
+    }
   }
 }

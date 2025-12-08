@@ -1,13 +1,19 @@
-import { Card } from 'src/database/entities/cards/card.entity';
+import { Card, CardRarity } from 'src/database/entities/cards/card.entity';
 import { CardRepository } from '../repositories/card.repository';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCardDto } from '../dto/card/card.dto';
+import { LocationService } from './locations.service';
+import { EpisodeService } from './episode.service';
 
 @Injectable()
 export class CardService extends AbstractService<Card, CardRepository> {
-  constructor(cardRepository: CardRepository) {
-    super(cardRepository, 'Card');
+  constructor(
+    cardRepository: CardRepository,
+    private readonly locationService: LocationService,
+    private readonly episodeService: EpisodeService,
+  ) {
+    super(cardRepository, 'Card', 'name');
   }
 
   public async createCard(dto: CreateCardDto, userId: number) {
@@ -31,5 +37,34 @@ export class CardService extends AbstractService<Card, CardRepository> {
 
   public async getByIdWithDetails(id: number): Promise<Card> {
     return super.getByIdWithDetails(id, ['location', 'episodes']);
+  }
+
+  //Location
+  public async setLocation(cardId: number, locationId: number): Promise<Card> {
+    const card = await this.getById(cardId);
+    const location = await this.locationService.getById(locationId);
+
+    card.location = location;
+    return this.repository.save(card);
+  }
+
+  //Episode
+  async setEpisodes(cardId: number, episodeIds: number[]): Promise<Card> {
+    const card = await this.getById(cardId, ['episodes']);
+    const episodes = await this.episodeService.getEpisodesByIds(episodeIds);
+
+    card.episodes = episodes;
+    return this.repository.save(card);
+  }
+
+  // --- Rating Value ---
+  public getCardRatingValue(rarity: CardRarity): number {
+    const ratingMap: Record<CardRarity, number> = {
+      [CardRarity.COMMON]: 10,
+      [CardRarity.RARE]: 20,
+      [CardRarity.EPIC]: 50,
+      [CardRarity.LEGENDARY]: 100,
+    };
+    return ratingMap[rarity];
   }
 }

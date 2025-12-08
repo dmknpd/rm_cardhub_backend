@@ -181,7 +181,7 @@ export class TokenService extends AbstractService<
   }
 
   private getTokenPayload(user: User): JwtPayload {
-    return { sub: user.id, role: user.role };
+    return { sub: user.id, login: user.login, role: user.role };
   }
 
   private parseDuration(duration: string): number {

@@ -1,9 +1,20 @@
-import { Body, Controller, Get, Param, Patch, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 
 import { UserService } from '../services/user.service';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UserResponseDto } from '../dto/user-response.dto';
-import { SuccessResponse } from 'src/common/types/success-response';
+import {
+  PaginatedSuccessResponse,
+  SuccessResponse,
+} from 'src/common/types/success-response';
 import {
   UpdateUserDto,
   UpdateUserRatingDto,
@@ -11,8 +22,9 @@ import {
 } from '../dto/update-user.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { AdminGuard } from 'src/common/guards/admin.guard';
+import { AdminGuard } from 'src/user/auth/guards/admin.guard';
 import { UserRole } from 'src/database/entities/users/user.entity';
+import { OwnerGuard } from '../auth/guards/owner.guard';
 
 @Controller('users')
 export class UserController {
@@ -22,17 +34,19 @@ export class UserController {
   @Get(':id')
   public async getUser(
     @Param('id') id: number,
+    @CurrentUser('userId') currentUserId: number,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const user = await this.userService.getById(id);
+    const isOwnProfile = currentUserId === id;
 
     return {
       message: 'User fetched successfully',
-      data: transformToDto(UserResponseDto, user, role),
+      data: transformToDto(UserResponseDto, user, role, isOwnProfile),
     };
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, OwnerGuard)
   @Patch(':id')
   public async updateUser(
     @Param('id') id: number,
@@ -87,6 +101,34 @@ export class UserController {
     return {
       message: 'Your balance fetched successfully',
       data: { balance },
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get()
+  public async getAllPaginated(
+    @CurrentUser('role') role: UserRole,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 20,
+  ): Promise<PaginatedSuccessResponse<UserResponseDto>> {
+    const skip = (page - 1) * limit;
+
+    const [entities, total] = await this.userService.getAllPaginated(
+      skip,
+      limit,
+      undefined,
+      { created_at: 'ASC' },
+    );
+
+    return {
+      message: 'Users fetched successfully',
+      data: transformToDto(UserResponseDto, entities, role),
+      pagination: {
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
+      },
     };
   }
 }

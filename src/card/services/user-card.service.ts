@@ -9,6 +9,8 @@ import { UserCard } from 'src/database/entities/users/user_card.entity';
 import { UserCardRepository } from '../../card/repositories/user-card.repository';
 import { CardService } from '../../card/services/card.service';
 import { UserService } from 'src/user/services/user.service';
+import { EntityManager } from 'typeorm';
+import { CardEmitterService } from '../events/card-emitter.service';
 
 @Injectable()
 export class UserCardService extends AbstractService<
@@ -17,8 +19,9 @@ export class UserCardService extends AbstractService<
 > {
   constructor(
     userCardRepository: UserCardRepository,
-    private userService: UserService,
-    private cardService: CardService,
+    private readonly userService: UserService,
+    private readonly cardService: CardService,
+    private readonly cardEmitter: CardEmitterService,
   ) {
     super(userCardRepository, 'User Card');
   }
@@ -36,10 +39,14 @@ export class UserCardService extends AbstractService<
       throw new BadRequestException('User already owns this card');
     }
 
-    const userCard = this.create({
+    const userCard = await this.create({
       user,
       card,
       obtained_at: new Date(),
+    });
+
+    setImmediate(() => {
+      this.cardEmitter.emitCardAcquired(cardId, userId);
     });
 
     return userCard;
@@ -65,6 +72,10 @@ export class UserCardService extends AbstractService<
     const userCard = await this.getUserCardWithCard(userId, userCardId);
 
     await this.deleteById(userCard.id);
+
+    setImmediate(() => {
+      this.cardEmitter.emitCardRemoved(userCard.card.id, userId);
+    });
   }
 
   public async getUserCardWithCard(
@@ -107,6 +118,44 @@ export class UserCardService extends AbstractService<
   }
 
   public async userHasCard(userId: number, cardId: number): Promise<boolean> {
-    return this.repository.existsByUserAndCard(userId, cardId);
+    const existing = await this.repository.existsByUserAndCard(userId, cardId);
+
+    return existing;
+  }
+
+  public async userHasCardWithManager(
+    manager: EntityManager,
+    userId: number,
+    cardId: number,
+  ): Promise<boolean> {
+    const existing = await this.repository.existsByUserAndCardWithManager(
+      manager,
+      userId,
+      cardId,
+    );
+
+    return existing;
+  }
+
+  // --- Change User Card Owner ---
+  public async changeUserCardOwnerWithManager(
+    manager: EntityManager,
+    userCardId: number,
+    newOwnerId: number,
+  ): Promise<boolean> {
+    const updatedUserCard =
+      await this.repository.updateUserCardOwnerWithManager(
+        manager,
+        userCardId,
+        newOwnerId,
+      );
+
+    return updatedUserCard;
+  }
+
+  public async getUserCardsIds(userId: number): Promise<number[]> {
+    const userCardsIds = await this.repository.findUserCardsIds(userId);
+
+    return userCardsIds.map((userCard) => userCard.card.id);
   }
 }

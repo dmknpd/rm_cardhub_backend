@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 import { AbstractService } from 'src/common/services/abstract.service';
 import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
@@ -12,7 +12,7 @@ export class EpisodeService extends AbstractService<
   EpisodeRepository
 > {
   constructor(episodeRepository: EpisodeRepository) {
-    super(episodeRepository, 'Episode');
+    super(episodeRepository, 'Episode', 'episode');
   }
 
   public async createEpisode(dto: CreateEpisodeDto): Promise<Episode> {
@@ -54,5 +54,14 @@ export class EpisodeService extends AbstractService<
 
   public async getEpisodeWithCards(id: number): Promise<Episode> {
     return this.getById(id, ['cards']);
+  }
+
+  public async getEpisodesByIds(ids: number[]): Promise<Episode[]> {
+    const episodes = await this.repository.findByIds(ids);
+
+    if (episodes.length !== ids.length) {
+      throw new NotFoundException('Some episodes not found');
+    }
+    return episodes;
   }
 }

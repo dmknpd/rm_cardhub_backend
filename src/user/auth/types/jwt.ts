@@ -2,6 +2,7 @@ import { UserRole } from 'src/database/entities/users/user.entity';
 
 export interface JwtPayload {
   sub: number;
+  login: string;
   role: UserRole;
 }
 

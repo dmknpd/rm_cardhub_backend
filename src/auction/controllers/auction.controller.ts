@@ -1,7 +1,7 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 
 import { AbstractController } from 'src/common/controller/abstract.controller';
-import { JwtAuthGuard } from 'src/common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 import { SuccessResponse } from 'src/common/types/success-response';

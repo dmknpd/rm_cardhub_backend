@@ -15,7 +15,7 @@ export class Episode {
   @Column({ type: 'varchar', length: 255 })
   name: string;
 
-  @Column({ type: 'timestamp' })
+  @Column({ type: 'timestamptz' })
   air_date: Date;
 
   @Column({ type: 'varchar', length: 20, unique: true })
