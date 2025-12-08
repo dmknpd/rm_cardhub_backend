@@ -130,6 +130,18 @@ export class CardSetService extends AbstractService<
     return this.repository.findCardSetsByCardId(cardId);
   }
 
+  public async getAllPaginatedWithSearch(
+    skip: number,
+    take: number,
+    search?: string,
+    sort?: keyof CardSet,
+    order?: 'ASC' | 'DESC',
+  ): Promise<[CardSet[], number]> {
+    return super.getAllPaginatedWithSearch(skip, take, search, sort, order, [
+      'cards',
+    ]);
+  }
+
   //--- Card Set Rating ---
   public async handleCompletedCardSets(
     userId: number,
