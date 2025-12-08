@@ -1,14 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { ChatService } from './chat.service';
-import { MessageService } from './message.service';
+import { ChatService } from '../../chat/services/chat.service';
+import { MessageService } from '../../chat/services/message.service';
 import { Socket } from 'socket.io';
 import { Message } from 'src/database/entities/chats/message.entity';
-import { MessageResponseDto } from '../dto/message-response.dto';
+import { MessageResponseDto } from '../../chat/dto/message-response.dto';
 import { plainToInstance } from 'class-transformer';
-import { UserService } from 'src/user/services/user.service';
-import { UserSessionService } from '../../notification/service/users-session.service';
 import { Chat } from 'src/database/entities/chats/chat.entity';
+import { UserSessionService } from 'src/websocket/services/users-session.service';
 
 @Injectable()
 export class ChatRoomService {
@@ -18,7 +17,6 @@ export class ChatRoomService {
     private readonly userSessionService: UserSessionService,
     private readonly chatService: ChatService,
     private readonly messageService: MessageService,
-    private readonly userService: UserService,
   ) {}
 
   private readonly logger = new Logger(ChatRoomService.name);
@@ -55,11 +53,6 @@ export class ChatRoomService {
 
       this.logger.log(`User ${userId} left chat ${session.currentChatId}`);
     }
-  }
-
-  public async updateLastVisit(userId: number) {
-    await this.userService.updateLastVisit(userId);
-    this.logger.log(`User ${userId} last visit updated`);
   }
 
   // --- Chat Events ---

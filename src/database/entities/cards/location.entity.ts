@@ -15,10 +15,10 @@ export class Location {
   @Column({ type: 'varchar', length: 255, unique: true })
   name: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, default: 'unknown' })
   type: string;
 
-  @Column({ type: 'varchar', length: 100, nullable: true })
+  @Column({ type: 'varchar', length: 100, default: 'unknown' })
   dimension: string;
 
   @CreateDateColumn({ type: 'timestamptz' })

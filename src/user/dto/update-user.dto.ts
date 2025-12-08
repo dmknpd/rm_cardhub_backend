@@ -5,6 +5,7 @@ import {
   MaxLength,
   IsEnum,
   IsNotEmpty,
+  Min,
 } from 'class-validator';
 import { MatchPassword } from 'src/common/decorators/match-password.decorator';
 import { UserRole } from 'src/database/entities/users/user.entity';
@@ -37,5 +38,6 @@ export class UpdateUserRoleDto {
 
 export class UpdateUserRatingDto {
   @IsNotEmpty({ message: 'Rating is required' })
+  @Min(0, { message: 'Rating must be at least 0' })
   rating: number;
 }

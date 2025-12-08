@@ -8,8 +8,8 @@ import {
   CARD_SET_BROKEN_EVENT,
   CARD_SET_COMPLETED_EVENT,
 } from 'src/card/events/card-emitter.service';
-import { NotificationService } from '../../notification/service/notification.service';
-import { NEW_MESSAGE_EVENT } from 'src/chat/events/chat-emitter.service';
+import { NotificationService } from '../services/notification.service';
+import { NEW_MESSAGE_EVENT } from 'src/websocket/events/gateway-emitter.service';
 
 @Injectable()
 export class NotificationListenerService {

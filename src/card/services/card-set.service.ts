@@ -30,7 +30,7 @@ export class CardSetService extends AbstractService<
     private readonly userCardService: UserCardService,
     private readonly cardEmitter: CardEmitterService,
   ) {
-    super(cardSetRepository, 'Card Set');
+    super(cardSetRepository, 'Card Set', 'name');
   }
 
   private readonly logger = new Logger(CardSetService.name);

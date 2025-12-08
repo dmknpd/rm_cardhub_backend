@@ -31,10 +31,19 @@ export abstract class AbstractController<
     @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
+    @Query('orderBy') orderBy?: keyof Entity,
+    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'DESC',
+    @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<ResponseDto>> {
     const skip = (page - 1) * limit;
 
-    const [entities, total] = await this.service.getAllPaginated(skip, limit);
+    const [entities, total] = await this.service.getAllPaginatedWithSearch(
+      skip,
+      limit,
+      search,
+      orderBy,
+      orderDir,
+    );
 
     return {
       message: `${this.entityName}s fetched successfully`,

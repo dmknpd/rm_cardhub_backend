@@ -5,6 +5,9 @@ import {
   IsUrl,
   IsEnum,
   IsNotEmpty,
+  MinLength,
+  IsArray,
+  ArrayNotEmpty,
 } from 'class-validator';
 import {
   CardRarity,
@@ -13,6 +16,7 @@ import {
 
 export class CreateCardDto {
   @IsNotEmpty({ message: 'Name is required' })
+  @MinLength(3, { message: 'Name must be at least 3 characters' })
   @MaxLength(100, { message: 'Name must be at most 100 characters' })
   name: string;
 
@@ -34,3 +38,15 @@ export class CreateCardDto {
 }
 
 export class UpdateCardDto extends PartialType(CreateCardDto) {}
+
+export class SetCardLocationDto {
+  @IsNotEmpty({ message: 'Location Id is required' })
+  locationId: number;
+}
+
+export class SetCardEpisodesDto {
+  @IsNotEmpty({ message: 'Episodes Ids is required' })
+  @IsArray({ message: 'Episodes Ids must be an array' })
+  @ArrayNotEmpty({ message: 'Episodes Ids cannot be empty' })
+  episodesIds: number[];
+}
