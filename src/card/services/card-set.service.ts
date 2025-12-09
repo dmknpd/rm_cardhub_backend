@@ -126,6 +126,23 @@ export class CardSetService extends AbstractService<
     return this.getById(id, ['cards']);
   }
 
+  public async getCardSetWithUserCards(
+    cardSetId: number,
+    userId: number,
+  ): Promise<CardSet> {
+    const cardSet = await this.getCardSetWithCards(cardSetId);
+
+    const userCardIds = await this.userCardService.getUserCardsIds(userId);
+
+    const cardsWithCollectedFlag = cardSet.cards.map((card) => ({
+      ...card,
+      isCollected: userCardIds.includes(card.id),
+    }));
+
+    cardSet.cards = cardsWithCollectedFlag;
+    return cardSet;
+  }
+
   public async getCardSetsByCardId(cardId: number): Promise<CardSet[]> {
     return this.repository.findCardSetsByCardId(cardId);
   }

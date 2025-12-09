@@ -100,7 +100,10 @@ export class CardSetController extends AbstractController<
     @Param('id') id: number,
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<CardSetResponseDto>> {
-    const cardSetWithCards = await this.service.getCardSetWithCards(id);
+    const cardSetWithCards = await this.service.getCardSetWithUserCards(
+      id,
+      currentUser.userId,
+    );
 
     return {
       message: `${this.entityName} with Cards fetched successfully`,

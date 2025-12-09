@@ -46,3 +46,8 @@ export class CardResponseDto {
   @Type(() => EpisodeResponseDto)
   episodes?: EpisodeResponseDto;
 }
+
+export class CardWithCollectedDto extends CardResponseDto {
+  @Expose()
+  isCollected: boolean;
+}
