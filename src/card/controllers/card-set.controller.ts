@@ -23,6 +23,8 @@ import {
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { CardSet } from 'src/database/entities/cards/card_set.entity';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
+import { UserService } from 'src/user/services/user.service';
+import { UserResponseDto } from 'src/user/dto/user-response.dto';
 
 @Controller('card-sets')
 export class CardSetController extends AbstractController<
@@ -30,7 +32,10 @@ export class CardSetController extends AbstractController<
   CardSetService,
   CardSetResponseDto
 > {
-  constructor(cardSetService: CardSetService) {
+  constructor(
+    cardSetService: CardSetService,
+    private readonly userService: UserService,
+  ) {
     super(cardSetService, CardSetResponseDto, 'Card Set');
   }
 
@@ -60,6 +65,35 @@ export class CardSetController extends AbstractController<
     return {
       message: `${this.entityName} updated successfully`,
       data: transformToDto(this.responseDtoClass, updated, currentUser.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('user/:userId/completed')
+  public async getCompletedSetsByUser(
+    @Param('userId') userId: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<
+    SuccessResponse<{
+      cardSets: CardSetResponseDto;
+      user: UserResponseDto;
+    }>
+  > {
+    const cardSetWithCards =
+      await this.service.getCompletedCardSetsForUser(userId);
+
+    const user = await this.userService.getById(userId);
+
+    return {
+      message: `Completed ${this.entityName}s for user ${userId} fetched successfully`,
+      data: {
+        cardSets: transformToDto(
+          this.responseDtoClass,
+          cardSetWithCards,
+          currentUser.role,
+        ),
+        user: transformToDto(UserResponseDto, user, currentUser.role),
+      },
     };
   }
 
@@ -100,7 +134,10 @@ export class CardSetController extends AbstractController<
     @Param('id') id: number,
     @CurrentUser() currentUser: DecodedTokenData,
   ): Promise<SuccessResponse<CardSetResponseDto>> {
-    const cardSetWithCards = await this.service.getCardSetWithCards(id);
+    const cardSetWithCards = await this.service.getCardSetWithUserCards(
+      id,
+      currentUser.userId,
+    );
 
     return {
       message: `${this.entityName} with Cards fetched successfully`,

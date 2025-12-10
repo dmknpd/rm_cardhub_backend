@@ -126,6 +126,23 @@ export class CardSetService extends AbstractService<
     return this.getById(id, ['cards']);
   }
 
+  public async getCardSetWithUserCards(
+    cardSetId: number,
+    userId: number,
+  ): Promise<CardSet> {
+    const cardSet = await this.getCardSetWithCards(cardSetId);
+
+    const userCardIds = await this.userCardService.getUserCardsIds(userId);
+
+    const cardsWithCollectedFlag = cardSet.cards.map((card) => ({
+      ...card,
+      isCollected: userCardIds.includes(card.id),
+    }));
+
+    cardSet.cards = cardsWithCollectedFlag;
+    return cardSet;
+  }
+
   public async getCardSetsByCardId(cardId: number): Promise<CardSet[]> {
     return this.repository.findCardSetsByCardId(cardId);
   }
@@ -155,6 +172,16 @@ export class CardSetService extends AbstractService<
     cardId: number,
   ): Promise<void> {
     await this.updateSetBonuses(userId, cardId, 'decrement');
+  }
+
+  public async getCompletedCardSetsForUser(userId: number): Promise<CardSet[]> {
+    const allSets = await this.getAll(undefined, ['cards']);
+
+    const statuses = await Promise.all(
+      allSets.map((set) => this.isCardSetCompleted(userId, set)),
+    );
+
+    return allSets.filter((_, i) => statuses[i]);
   }
 
   // --- Check User Card Set ---
