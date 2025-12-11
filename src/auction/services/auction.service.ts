@@ -54,7 +54,7 @@ export class AuctionService extends AbstractService<
     skip: number,
     take: number,
     search?: string,
-    sort: keyof Auction = 'active',
+    sort: keyof Auction = 'end_time',
     order?: 'ASC' | 'DESC',
   ): Promise<[Auction[], number]> {
     return super.getAllPaginatedWithSearch(skip, take, search, sort, order, [
