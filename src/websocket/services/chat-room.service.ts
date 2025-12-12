@@ -57,7 +57,10 @@ export class ChatRoomService {
 
   // --- Chat Events ---
   public async processJoinChat(chatId: number, userId: number, client: Socket) {
-    await this.chatService.getChatWithUsersById(chatId, userId);
+    const { users } = await this.chatService.getChatWithUsersById(
+      chatId,
+      userId,
+    );
 
     await this.leavePreviousChatRoom(chatId, userId, client);
 
@@ -72,8 +75,14 @@ export class ChatRoomService {
 
     await this.joinChatRoom(chatId, userId, client);
 
+    const simplifiedUsers = users.map((user) => ({
+      id: user.id,
+      login: user.login,
+    }));
+
     return {
       chatId,
+      users: simplifiedUsers,
       messages: messageResponse,
       total,
       hasMore: total > this.MESSAGE_LIMIT,
