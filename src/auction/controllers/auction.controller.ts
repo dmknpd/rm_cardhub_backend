@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 
 import { AbstractController } from 'src/common/controller/abstract.controller';
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
@@ -10,6 +10,8 @@ import { Auction } from 'src/database/entities/auctions/auction.entity';
 import { AuctionService } from '../services/auction.service';
 import { AuctionResponseDto } from '../dto/auction-response.dto';
 import { CreateAuctionDto } from '../dto/auction.dto';
+import { BidService } from '../services/bid.service';
+import { BidResponseDto } from '../dto/bid-response.dto';
 
 @Controller('auctions')
 export class AuctionController extends AbstractController<
@@ -17,7 +19,10 @@ export class AuctionController extends AbstractController<
   AuctionService,
   AuctionResponseDto
 > {
-  constructor(auctionService: AuctionService) {
+  constructor(
+    auctionService: AuctionService,
+    private bidService: BidService,
+  ) {
     super(auctionService, AuctionResponseDto, 'Auction');
   }
 
@@ -32,6 +37,30 @@ export class AuctionController extends AbstractController<
     return {
       message: `${this.entityName} created successfully`,
       data: transformToDto(this.responseDtoClass, newAuction, tokenData.role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  public async getByIdWithMaxBid(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<
+    SuccessResponse<{ auction: AuctionResponseDto; maxBid: BidResponseDto }>
+  > {
+    const auction = await this.service.getByIdWithDetails(id);
+    const maxBid = await this.bidService.getHighestBid(id);
+
+    return {
+      message: `${this.entityName} fetched successfully`,
+      data: {
+        auction: transformToDto(
+          this.responseDtoClass,
+          auction,
+          currentUser.role,
+        ),
+        maxBid: transformToDto(BidResponseDto, maxBid, currentUser.role),
+      },
     };
   }
 }

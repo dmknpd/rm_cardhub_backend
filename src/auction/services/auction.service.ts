@@ -50,11 +50,18 @@ export class AuctionService extends AbstractService<
     return auction;
   }
 
-  public async getAllPaginated(
+  public async getAllPaginatedWithSearch(
     skip: number,
     take: number,
+    search?: string,
+    sort: keyof Auction = 'end_time',
+    order?: 'ASC' | 'DESC',
   ): Promise<[Auction[], number]> {
-    return super.getAllPaginated(skip, take, ['userCard', 'userCard.card']);
+    return super.getAllPaginatedWithSearch(skip, take, search, sort, order, [
+      'userCard',
+      'userCard.card',
+      'createdBy',
+    ]);
   }
 
   public async getByIdWithDetails(id: number): Promise<Auction> {

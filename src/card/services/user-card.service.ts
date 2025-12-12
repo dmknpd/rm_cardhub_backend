@@ -56,16 +56,11 @@ export class UserCardService extends AbstractService<
     userId: number,
     skip: number,
     take: number,
+    search?: string,
   ): Promise<[UserCard[], number]> {
     await this.userService.getById(userId);
 
-    const userCardsPaginated = await this.repository.findUsersCardsPaginated(
-      userId,
-      skip,
-      take,
-    );
-
-    return userCardsPaginated;
+    return this.repository.findUsersCardsPaginated(userId, skip, take, search);
   }
 
   async removeUserCard(userId: number, userCardId: number): Promise<void> {

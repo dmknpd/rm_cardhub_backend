@@ -47,11 +47,12 @@ export class UserCardController {
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  public async getUserCards(
+  public async getUserCardsPaginated(
     @Param('userId') userId: number,
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
+    @Query('search') search?: string,
   ): Promise<
     PaginatedSuccessResponse<{
       userCards: UserCardResponseDto;
@@ -64,6 +65,7 @@ export class UserCardController {
       userId,
       skip,
       limit,
+      search,
     );
 
     const user = await this.userService.getById(userId);

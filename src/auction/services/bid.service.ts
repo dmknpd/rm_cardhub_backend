@@ -82,12 +82,6 @@ export class BidService extends AbstractService<Bid, BidRepository> {
           );
         }
 
-        if (auction.max_bid && amount > auction.max_bid) {
-          throw new BadRequestException(
-            `Your bid is too high. Maximum allowed bid for this auction is ${auction.max_bid}.`,
-          );
-        }
-
         //Validate Bid
         const highestBid =
           await this.repository.findHighestBidAndUserWithManager(
@@ -110,9 +104,11 @@ export class BidService extends AbstractService<Bid, BidRepository> {
           );
         }
 
-        if (auction.max_bid && amount > auction.max_bid) {
+        const maxNextBid = currentPrice + auction.max_bid;
+
+        if (auction.max_bid && amount > maxNextBid) {
           throw new BadRequestException(
-            `Your bid is too high. Maximum bid is ${auction.max_bid}.`,
+            `Your bid is too high. Maximum next bid is ${maxNextBid}.`,
           );
         }
 

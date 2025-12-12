@@ -18,13 +18,22 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     userId: number,
     skip: number,
     take: number,
+    search?: string,
   ): Promise<[UserCard[], number]> {
-    return this.repository.findAndCount({
-      where: { user: { id: userId } },
-      relations: ['card'],
-      skip,
-      take,
-    });
+    const query = this.repository
+      .createQueryBuilder('userCard')
+      .leftJoinAndSelect('userCard.card', 'card')
+      .where('userCard.user_id = :userId', { userId })
+      .skip(skip)
+      .take(take);
+
+    if (search) {
+      query.andWhere('LOWER(card.name) LIKE :search', {
+        search: `%${search.toLowerCase()}%`,
+      });
+    }
+
+    return query.getManyAndCount();
   }
 
   public async findByIdWithCard(userCardId: number): Promise<UserCard | null> {
