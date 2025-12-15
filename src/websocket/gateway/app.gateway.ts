@@ -69,7 +69,13 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to set user online';
-      throw new WsException(message);
+
+      this.logger.warn(
+        `Connection rejected for client ${client.id}: ${message}`,
+      );
+
+      client.emit('exception', message);
+      client.disconnect(true);
     }
   }
 
