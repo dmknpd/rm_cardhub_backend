@@ -44,6 +44,10 @@ export class MessageService extends AbstractService<
     return chatMessagesPaginated;
   }
 
+  public async getByIdWithSender(id: number) {
+    return super.getById(id, ['sender']);
+  }
+
   public async getUserMessage(messageId: number, userId: number) {
     const message = await this.getById(messageId, ['sender']);
 

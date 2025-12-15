@@ -32,8 +32,8 @@ export class NotificationService {
 
     if (socketIds.length === 0) return;
 
-    const card = await this.messageService.getById(messageId);
-    const messageDto = transformToDto(MessageResponseDto, card);
+    const message = await this.messageService.getByIdWithSender(messageId);
+    const messageDto = transformToDto(MessageResponseDto, message);
 
     this.appGateway.sendNotification<{
       chatId: number;
