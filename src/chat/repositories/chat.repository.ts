@@ -48,12 +48,39 @@ export class ChatRepository extends AbstractRepository<Chat> {
   }
 
   public async findUsersChats(userId: number): Promise<Chat[]> {
+    const lastMessageSubQuery = this.repository
+      .createQueryBuilder()
+      .subQuery()
+      .select('m.chat_id', 'chat_id')
+      .addSelect('MAX(m.created_at)', 'last_created_at')
+      .from('messages', 'm')
+      .groupBy('m.chat_id')
+      .getQuery();
+
     return this.repository
       .createQueryBuilder('chat')
       .innerJoin('chat.users', 'filterUser', 'filterUser.id = :userId', {
         userId,
       })
+
       .leftJoinAndSelect('chat.users', 'user')
+
+      .leftJoin(
+        lastMessageSubQuery,
+        'last_message',
+        'last_message.chat_id = chat.id',
+      )
+
+      .leftJoinAndSelect(
+        'chat.messages',
+        'message',
+        'message.created_at = last_message.last_created_at',
+      )
+
+      .leftJoinAndSelect('message.sender', 'sender')
+
+      .orderBy('last_message.last_created_at', 'DESC', 'NULLS LAST')
+
       .getMany();
   }
 
