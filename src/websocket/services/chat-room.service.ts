@@ -81,7 +81,7 @@ export class ChatRoomService {
     }));
 
     return {
-      chatId,
+      id: chatId,
       users: simplifiedUsers,
       messages: messageResponse,
       total,
@@ -106,7 +106,7 @@ export class ChatRoomService {
     const messageResponse = this.convertToMessageResponse(messages);
 
     return {
-      chatId,
+      id: chatId,
       messages: messageResponse,
       total,
       hasMore: skip + messages.length < total,
