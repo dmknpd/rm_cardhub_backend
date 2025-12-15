@@ -5,7 +5,7 @@ export class CreateChatDto {
   targetUserId: number;
 }
 
-export class JoinChatDto {
+export class ChatDto {
   @IsNotEmpty({ message: 'Chat id is required' })
   chatId: number;
 }

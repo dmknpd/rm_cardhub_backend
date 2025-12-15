@@ -23,7 +23,7 @@ import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
 import { UserSessionService } from '../services/users-session.service';
 import { ChatRoomService } from 'src/websocket/services/chat-room.service';
 
-import { JoinChatDto } from 'src/chat/dto/chat.dto';
+import { ChatDto } from 'src/chat/dto/chat.dto';
 import {
   CreateMessageDto,
   DeleteMessageDto,
@@ -90,7 +90,7 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('joinChat')
   public async handleJoinChat(
-    @MessageBody() data: JoinChatDto,
+    @MessageBody() data: ChatDto,
     @WsCurrentUser('userId') userId: number,
     @ConnectedSocket() client: Socket,
   ) {
@@ -111,6 +111,20 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
         error instanceof Error ? error.message : 'Failed to join chat';
       throw new WsException(message);
     }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('leaveChat')
+  public async handleLeaveChat(
+    @MessageBody() data: ChatDto,
+    @WsCurrentUser('userId') userId: number,
+    @ConnectedSocket() client: Socket,
+  ) {
+    const { chatId } = data;
+
+    await this.chatRoomService.leaveChat(chatId, userId, client);
+
+    this.logger.log(`User ${userId} left chat ${chatId}`);
   }
 
   @UseGuards(WsJwtGuard)

@@ -55,6 +55,16 @@ export class ChatRoomService {
     }
   }
 
+  public async leaveChat(chatId: number, userId: number, client: Socket) {
+    const userSessions = this.userSessionService.getUserSessions(userId);
+    const session = userSessions?.get(client.id);
+
+    if (!session || session.currentChatId !== chatId) return;
+
+    await client.leave(`chat_${chatId}`);
+    session.currentChatId = null;
+  }
+
   // --- Chat Events ---
   public async processJoinChat(chatId: number, userId: number, client: Socket) {
     const { users } = await this.chatService.getChatWithUsersById(
