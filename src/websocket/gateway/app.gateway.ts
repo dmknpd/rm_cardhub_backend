@@ -122,9 +122,15 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {
     const { chatId } = data;
 
-    await this.chatRoomService.leaveChat(chatId, userId, client);
+    try {
+      await this.chatRoomService.leaveChat(chatId, userId, client);
 
-    this.logger.log(`User ${userId} left chat ${chatId}`);
+      this.logger.log(`User ${userId} left chat ${chatId}`);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to join chat';
+      throw new WsException(message);
+    }
   }
 
   @UseGuards(WsJwtGuard)
