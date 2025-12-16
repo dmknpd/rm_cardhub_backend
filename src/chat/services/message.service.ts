@@ -40,10 +40,13 @@ export class MessageService extends AbstractService<
     skip: number,
     take: number,
   ): Promise<[Message[], number]> {
-    const chatMessagesPaginated =
-      await this.repository.findChatMessagesPaginated(chatId, skip, take);
+    const [messages, total] = await this.repository.findChatMessagesPaginated(
+      chatId,
+      skip,
+      take,
+    );
 
-    return chatMessagesPaginated;
+    return [messages.reverse(), total];
   }
 
   public async getByIdWithSender(id: number) {
