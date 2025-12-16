@@ -30,7 +30,9 @@ export class MessageService extends AbstractService<
   ): Promise<Message> {
     await this.getUserMessage(messageId, userId);
 
-    return this.update(messageId, { content });
+    await this.update(messageId, { content });
+
+    return this.getByIdWithSender(messageId);
   }
 
   public async getChatMessagesPaginated(
