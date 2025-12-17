@@ -19,7 +19,6 @@ export const dataSourceOptions: DataSourceOptions & SeederOptions = {
   seeds: ['dist/database/seeders/**/*.js'],
   factories: ['dist/database/factories/**/*.js'],
   synchronize: false,
-  logging: true,
 };
 
 const dataSource = new DataSource(dataSourceOptions);
