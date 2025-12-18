@@ -47,7 +47,10 @@ export class ChatRepository extends AbstractRepository<Chat> {
       .getManyAndCount();
   }
 
-  public async findUsersChats(userId: number): Promise<Chat[]> {
+  public async findUsersChats(
+    userId: number,
+    search?: string,
+  ): Promise<Chat[]> {
     const lastMessageSubQuery = this.repository
       .createQueryBuilder()
       .subQuery()
@@ -57,9 +60,14 @@ export class ChatRepository extends AbstractRepository<Chat> {
       .groupBy('m.chat_id')
       .getQuery();
 
-    return this.repository
+    const qb = this.repository
       .createQueryBuilder('chat')
-      .innerJoin('chat.users', 'filterUser', 'filterUser.id = :userId', {
+
+      .innerJoin('chat.users', 'currentUser', 'currentUser.id = :userId', {
+        userId,
+      })
+
+      .innerJoin('chat.users', 'companion', 'companion.id != :userId', {
         userId,
       })
 
@@ -79,9 +87,15 @@ export class ChatRepository extends AbstractRepository<Chat> {
 
       .leftJoinAndSelect('message.sender', 'sender')
 
-      .orderBy('last_message.last_created_at', 'DESC', 'NULLS LAST')
+      .orderBy('last_message.last_created_at', 'DESC', 'NULLS LAST');
 
-      .getMany();
+    if (search) {
+      qb.andWhere('companion.login ILIKE :search', {
+        search: `%${search}%`,
+      });
+    }
+
+    return qb.getMany();
   }
 
   public async findByIdWithMessages(userChatId: number): Promise<Chat | null> {
