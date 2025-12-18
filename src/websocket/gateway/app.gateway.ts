@@ -23,7 +23,7 @@ import { WsAuthService } from 'src/user/auth/services/ws-auth.service';
 import { UserSessionService } from '../services/users-session.service';
 import { ChatRoomService } from 'src/websocket/services/chat-room.service';
 
-import { JoinChatDto } from 'src/chat/dto/chat.dto';
+import { ChatDto } from 'src/chat/dto/chat.dto';
 import {
   CreateMessageDto,
   DeleteMessageDto,
@@ -69,7 +69,13 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to set user online';
-      throw new WsException(message);
+
+      this.logger.warn(
+        `Connection rejected for client ${client.id}: ${message}`,
+      );
+
+      client.emit('exception', message);
+      client.disconnect(true);
     }
   }
 
@@ -84,7 +90,7 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('joinChat')
   public async handleJoinChat(
-    @MessageBody() data: JoinChatDto,
+    @MessageBody() data: ChatDto,
     @WsCurrentUser('userId') userId: number,
     @ConnectedSocket() client: Socket,
   ) {
@@ -100,6 +106,26 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('joinChat', result);
 
       this.logger.log(`User ${userId} joined chat ${chatId}`);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to join chat';
+      throw new WsException(message);
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('leaveChat')
+  public async handleLeaveChat(
+    @MessageBody() data: ChatDto,
+    @WsCurrentUser('userId') userId: number,
+    @ConnectedSocket() client: Socket,
+  ) {
+    const { chatId } = data;
+
+    try {
+      await this.chatRoomService.leaveChat(chatId, userId, client);
+
+      this.logger.log(`User ${userId} left chat ${chatId}`);
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to join chat';

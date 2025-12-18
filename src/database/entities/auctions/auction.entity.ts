@@ -54,6 +54,7 @@ export class Auction {
   //UserCard
   @ManyToOne(() => UserCard, (userCard) => userCard.auctions, {
     nullable: false,
+    onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'user_card_id' })
   userCard: UserCard;

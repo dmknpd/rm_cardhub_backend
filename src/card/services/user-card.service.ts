@@ -118,6 +118,22 @@ export class UserCardService extends AbstractService<
     return existing;
   }
 
+  public async getByUserAndCardWithCard(
+    userId: number,
+    cardId: number,
+  ): Promise<UserCard> {
+    const existing = await this.repository.findByUserAndCardWithCard(
+      userId,
+      cardId,
+    );
+
+    if (!existing) {
+      throw new NotFoundException(`User Card not found`);
+    }
+
+    return existing;
+  }
+
   public async userHasCardWithManager(
     manager: EntityManager,
     userId: number,

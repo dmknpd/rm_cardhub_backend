@@ -20,7 +20,7 @@ export class UserService extends AbstractService<User, UserRepository> {
 
     userRepository: UserRepository,
   ) {
-    super(userRepository, 'User');
+    super(userRepository, 'User', 'login');
   }
 
   public async createUser(

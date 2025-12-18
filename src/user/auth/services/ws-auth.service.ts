@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { WsException } from '@nestjs/websockets';
 import { Socket } from 'socket.io';
 import { DecodedTokenData, JwtPayload } from 'src/user/auth/types/jwt';
+import { MySocket } from '../types/socket';
 
 @Injectable()
 export class WsAuthService {
@@ -35,12 +36,7 @@ export class WsAuthService {
     }
   }
 
-  private extractTokenFromHeader(client: Socket): string | undefined {
-    const authHeader = client.handshake.headers.authorization;
-    if (!authHeader) {
-      return undefined;
-    }
-    const [type, token] = authHeader.split(' ');
-    return type === 'Bearer' ? token : undefined;
+  private extractTokenFromHeader(client: MySocket): string | undefined {
+    return client.handshake.auth.token;
   }
 }

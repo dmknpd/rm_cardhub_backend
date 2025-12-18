@@ -3,17 +3,13 @@ import { ForbiddenException, Injectable } from '@nestjs/common';
 import { AbstractService } from 'src/common/services/abstract.service';
 import { Message } from 'src/database/entities/chats/message.entity';
 import { MessageRepository } from '../repositories/message.repository';
-import { ChatService } from './chat.service';
 
 @Injectable()
 export class MessageService extends AbstractService<
   Message,
   MessageRepository
 > {
-  constructor(
-    messageRepository: MessageRepository,
-    private readonly chatService: ChatService,
-  ) {
+  constructor(messageRepository: MessageRepository) {
     super(messageRepository, 'Message');
   }
 
@@ -34,7 +30,9 @@ export class MessageService extends AbstractService<
   ): Promise<Message> {
     await this.getUserMessage(messageId, userId);
 
-    return this.update(messageId, { content });
+    await this.update(messageId, { content });
+
+    return this.getByIdWithSender(messageId);
   }
 
   public async getChatMessagesPaginated(
@@ -42,10 +40,17 @@ export class MessageService extends AbstractService<
     skip: number,
     take: number,
   ): Promise<[Message[], number]> {
-    const chatMessagesPaginated =
-      await this.repository.findChatMessagesPaginated(chatId, skip, take);
+    const [messages, total] = await this.repository.findChatMessagesPaginated(
+      chatId,
+      skip,
+      take,
+    );
 
-    return chatMessagesPaginated;
+    return [messages.reverse(), total];
+  }
+
+  public async getByIdWithSender(id: number) {
+    return super.getById(id, ['sender']);
   }
 
   public async getUserMessage(messageId: number, userId: number) {

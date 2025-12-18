@@ -55,9 +55,22 @@ export class ChatRoomService {
     }
   }
 
+  public async leaveChat(chatId: number, userId: number, client: Socket) {
+    const userSessions = this.userSessionService.getUserSessions(userId);
+    const session = userSessions?.get(client.id);
+
+    if (!session || session.currentChatId !== chatId) return;
+
+    await client.leave(`chat_${chatId}`);
+    session.currentChatId = null;
+  }
+
   // --- Chat Events ---
   public async processJoinChat(chatId: number, userId: number, client: Socket) {
-    await this.chatService.getChatWithUsersById(chatId, userId);
+    const { users } = await this.chatService.getChatWithUsersById(
+      chatId,
+      userId,
+    );
 
     await this.leavePreviousChatRoom(chatId, userId, client);
 
@@ -72,8 +85,14 @@ export class ChatRoomService {
 
     await this.joinChatRoom(chatId, userId, client);
 
+    const simplifiedUsers = users.map((user) => ({
+      id: user.id,
+      login: user.login,
+    }));
+
     return {
-      chatId,
+      id: chatId,
+      users: simplifiedUsers,
       messages: messageResponse,
       total,
       hasMore: total > this.MESSAGE_LIMIT,
@@ -97,7 +116,7 @@ export class ChatRoomService {
     const messageResponse = this.convertToMessageResponse(messages);
 
     return {
-      chatId,
+      id: chatId,
       messages: messageResponse,
       total,
       hasMore: skip + messages.length < total,

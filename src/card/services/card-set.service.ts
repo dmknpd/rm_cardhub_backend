@@ -250,12 +250,13 @@ export class CardSetService extends AbstractService<
           });
         }
       } else if (action === 'decrement') {
-        const setWasCompleted = setCardIds.every((id) =>
-          userCardIds.includes(id),
-        );
-        const setWillBeCompleted = setCardIds
+        const setWasCompleted = setCardIds
           .filter((id) => id !== cardId)
           .every((id) => userCardIds.includes(id));
+
+        const setWillBeCompleted = setCardIds.every((id) =>
+          userCardIds.includes(id),
+        );
 
         const setIsBroken = setWasCompleted && !setWillBeCompleted;
 

@@ -23,7 +23,7 @@ import {
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import { AdminGuard } from 'src/user/auth/guards/admin.guard';
-import { UserRole } from 'src/database/entities/users/user.entity';
+import { User, UserRole } from 'src/database/entities/users/user.entity';
 import { OwnerGuard } from '../auth/guards/owner.guard';
 
 @Controller('users')
@@ -110,14 +110,18 @@ export class UserController {
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
+    @Query('orderBy') orderBy?: keyof User,
+    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'ASC',
+    @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<UserResponseDto>> {
     const skip = (page - 1) * limit;
 
-    const [entities, total] = await this.userService.getAllPaginated(
+    const [entities, total] = await this.userService.getAllPaginatedWithSearch(
       skip,
       limit,
-      undefined,
-      { created_at: 'ASC' },
+      search,
+      orderBy,
+      orderDir,
     );
 
     return {
