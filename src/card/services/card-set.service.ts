@@ -17,6 +17,7 @@ import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exce
 import { UserCardService } from './user-card.service';
 import { UserService } from 'src/user/services/user.service';
 import { CardEmitterService } from '../events/card-emitter.service';
+import { FindOptionsWhere } from 'typeorm';
 
 @Injectable()
 export class CardSetService extends AbstractService<
@@ -153,10 +154,17 @@ export class CardSetService extends AbstractService<
     search?: string,
     sort?: keyof CardSet,
     order?: 'ASC' | 'DESC',
+    filters?: FindOptionsWhere<CardSet>,
   ): Promise<[CardSet[], number]> {
-    return super.getAllPaginatedWithSearch(skip, take, search, sort, order, [
-      'cards',
-    ]);
+    return super.getAllPaginatedWithSearch(
+      skip,
+      take,
+      search,
+      sort,
+      order,
+      filters,
+      ['cards'],
+    );
   }
 
   //--- Card Set Rating ---

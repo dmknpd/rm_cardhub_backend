@@ -1,5 +1,5 @@
 import { Delete, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { ObjectLiteral } from 'typeorm';
+import { FindOptionsWhere, ObjectLiteral } from 'typeorm';
 
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { AdminGuard } from 'src/user/auth/guards/admin.guard';
@@ -34,8 +34,18 @@ export abstract class AbstractController<
     @Query('sortBy') sortBy?: keyof Entity,
     @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
     @Query('search') search?: string,
+    @Query('filters') filters?: string,
   ): Promise<PaginatedSuccessResponse<ResponseDto>> {
     const skip = (page - 1) * limit;
+
+    let additionalFilters: FindOptionsWhere<Entity> | undefined;
+    if (filters) {
+      try {
+        additionalFilters = JSON.parse(filters) as FindOptionsWhere<Entity>;
+      } catch {
+        additionalFilters = undefined;
+      }
+    }
 
     const [entities, total] = await this.service.getAllPaginatedWithSearch(
       skip,
@@ -43,6 +53,7 @@ export abstract class AbstractController<
       search,
       sortBy,
       sortDir,
+      additionalFilters,
     );
 
     return {

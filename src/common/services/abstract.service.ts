@@ -48,19 +48,29 @@ export abstract class AbstractService<
     search?: string,
     sort?: keyof T,
     order?: 'ASC' | 'DESC',
+    additionalFilters?: FindOptionsWhere<T>,
     relations?: string[],
   ): Promise<[T[], number]> {
-    let where: FindOptionsWhere<T> | undefined;
+    let baseWhere: FindOptionsWhere<T> | undefined;
 
     if (search && !!this.searchField) {
-      where = {
+      baseWhere = {
         [this.searchField]: ILike(`%${search}%`),
       } as FindOptionsWhere<T>;
     }
 
+    let finalWhere: FindOptionsWhere<T> | FindOptionsWhere<T>[] | undefined;
+
+    if (baseWhere && additionalFilters) {
+      finalWhere = [baseWhere, additionalFilters];
+    } else if (baseWhere) {
+      finalWhere = baseWhere;
+    } else if (additionalFilters) {
+      finalWhere = additionalFilters;
+    }
+
     const finalSort = sort ?? 'created_at';
     const finalDirection = (order ?? 'DESC').toUpperCase();
-
     const finalOrder = {
       [finalSort]: finalDirection,
     } as FindOptionsOrder<T>;
@@ -68,7 +78,7 @@ export abstract class AbstractService<
     return this.repository.findAllAndCountWithFilterAndOrder(
       skip,
       take,
-      where,
+      finalWhere,
       finalOrder,
       relations,
     );
