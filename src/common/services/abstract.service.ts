@@ -4,6 +4,7 @@ import {
   FindOptionsOrder,
   FindOptionsWhere,
   ILike,
+  In,
   ObjectLiteral,
 } from 'typeorm';
 
@@ -48,16 +49,15 @@ export abstract class AbstractService<
     search?: string,
     sort?: keyof T,
     order?: 'ASC' | 'DESC',
-    additionalFilters?: FindOptionsWhere<T>,
+    filters?: string,
     relations?: string[],
   ): Promise<[T[], number]> {
-    let baseWhere: FindOptionsWhere<T> | undefined;
+    const baseWhere: FindOptionsWhere<T> | undefined =
+      search && this.searchField
+        ? ({ [this.searchField]: ILike(`%${search}%`) } as FindOptionsWhere<T>)
+        : undefined;
 
-    if (search && !!this.searchField) {
-      baseWhere = {
-        [this.searchField]: ILike(`%${search}%`),
-      } as FindOptionsWhere<T>;
-    }
+    const additionalFilters = this.buildFilters(filters);
 
     let finalWhere: FindOptionsWhere<T> | undefined;
 
@@ -152,5 +152,27 @@ export abstract class AbstractService<
     }
 
     await this.repository.delete(id);
+  }
+
+  // --- Utils ---
+  private buildFilters(filters?: string): FindOptionsWhere<T> | undefined {
+    if (!filters) return undefined;
+
+    try {
+      const parsed = JSON.parse(filters) as Record<
+        string,
+        string | number | Array<string | number>
+      >;
+      const result: Record<string, any> = {};
+
+      for (const key in parsed) {
+        const value = parsed[key];
+        result[key] = Array.isArray(value) ? In(value) : value;
+      }
+
+      return result as FindOptionsWhere<T>;
+    } catch {
+      return undefined;
+    }
   }
 }
