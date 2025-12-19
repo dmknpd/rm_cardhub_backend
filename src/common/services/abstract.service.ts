@@ -59,10 +59,10 @@ export abstract class AbstractService<
       } as FindOptionsWhere<T>;
     }
 
-    let finalWhere: FindOptionsWhere<T> | FindOptionsWhere<T>[] | undefined;
+    let finalWhere: FindOptionsWhere<T> | undefined;
 
     if (baseWhere && additionalFilters) {
-      finalWhere = [baseWhere, additionalFilters];
+      finalWhere = { ...baseWhere, ...additionalFilters };
     } else if (baseWhere) {
       finalWhere = baseWhere;
     } else if (additionalFilters) {
