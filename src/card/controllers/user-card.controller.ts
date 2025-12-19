@@ -22,6 +22,8 @@ import { UserCardResponseDto } from '../dto/user-card/user-card-response.dto';
 import type { DecodedTokenData } from 'src/user/auth/types/jwt';
 import { UserService } from 'src/user/services/user.service';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
+import { Card } from 'src/database/entities/cards/card.entity';
+import { UserCard } from 'src/database/entities/users/user_card.entity';
 
 @Controller('users/:userId/cards')
 export class UserCardController {
@@ -52,7 +54,10 @@ export class UserCardController {
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
+    @Query('sortBy') sortBy?: keyof UserCard | keyof Card,
+    @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
     @Query('search') search?: string,
+    @Query('filters') filters?: string,
   ): Promise<
     PaginatedSuccessResponse<{
       userCards: UserCardResponseDto;
@@ -66,6 +71,9 @@ export class UserCardController {
       skip,
       limit,
       search,
+      sortBy,
+      sortDir,
+      filters,
     );
 
     const user = await this.userService.getById(userId);

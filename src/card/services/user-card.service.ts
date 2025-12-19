@@ -11,6 +11,7 @@ import { CardService } from '../../card/services/card.service';
 import { UserService } from 'src/user/services/user.service';
 import { EntityManager } from 'typeorm';
 import { CardEmitterService } from '../events/card-emitter.service';
+import { Card } from 'src/database/entities/cards/card.entity';
 
 @Injectable()
 export class UserCardService extends AbstractService<
@@ -57,10 +58,21 @@ export class UserCardService extends AbstractService<
     skip: number,
     take: number,
     search?: string,
+    sort?: keyof UserCard | keyof Card,
+    order?: 'ASC' | 'DESC',
+    filters?: string,
   ): Promise<[UserCard[], number]> {
     await this.userService.getById(userId);
 
-    return this.repository.findUsersCardsPaginated(userId, skip, take, search);
+    return this.repository.findUsersCardsPaginated(
+      userId,
+      skip,
+      take,
+      search,
+      sort,
+      order,
+      filters,
+    );
   }
 
   async removeUserCard(userId: number, userCardId: number): Promise<void> {
