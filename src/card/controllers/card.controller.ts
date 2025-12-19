@@ -74,8 +74,8 @@ export class CardController extends AbstractController<
     @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
-    @Query('orderBy') orderBy?: keyof Card,
-    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'DESC',
+    @Query('sortBy') sortBy?: keyof Card,
+    @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
     @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<CardResponseDto>> {
     const role = currentUser ? currentUser.role : UserRole.USER;
@@ -85,8 +85,8 @@ export class CardController extends AbstractController<
       skip,
       limit,
       search,
-      orderBy,
-      orderDir,
+      sortBy,
+      sortDir,
     );
 
     return {
