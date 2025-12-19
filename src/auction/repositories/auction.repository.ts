@@ -4,6 +4,7 @@ import { EntityManager, LessThanOrEqual, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { Auction } from 'src/database/entities/auctions/auction.entity';
+import { Card } from 'src/database/entities/cards/card.entity';
 
 @Injectable()
 export class AuctionRepository extends AbstractRepository<Auction> {
@@ -56,5 +57,74 @@ export class AuctionRepository extends AbstractRepository<Auction> {
       .getOne();
 
     return auction;
+  }
+
+  public async findAllPaginatedWithSearch(
+    skip: number,
+    take: number,
+    search?: string,
+    sort?: keyof Auction | keyof Card,
+    order: 'ASC' | 'DESC' = 'DESC',
+    filters?: string,
+  ): Promise<[Auction[], number]> {
+    const query = this.repository
+      .createQueryBuilder('auction')
+      .leftJoinAndSelect('auction.userCard', 'userCard')
+      .leftJoinAndSelect('userCard.card', 'card')
+      .leftJoinAndSelect('auction.createdBy', 'createdBy')
+      .skip(skip)
+      .take(take);
+
+    /* ---------- SEARCH ---------- */
+    if (search) {
+      query.andWhere('LOWER(card.name) LIKE :search', {
+        search: `%${search.toLowerCase()}%`,
+      });
+    }
+
+    /* ---------- FILTERS ---------- */
+    if (filters) {
+      const parsed = this.parseFilters(filters);
+
+      Object.entries(parsed).forEach(([key, value]) => {
+        const column = this.resolveColumn(key);
+
+        if (Array.isArray(value)) {
+          query.andWhere(`${column} IN (:...${key})`, { [key]: value });
+        } else {
+          query.andWhere(`${column} = :${key}`, { [key]: value });
+        }
+      });
+    }
+
+    /* ---------- SORT ---------- */
+    if (sort) {
+      const column = this.resolveColumn(sort);
+      query.orderBy(column, order);
+    } else {
+      query.orderBy('auction.end_time', 'DESC');
+    }
+
+    return query.getManyAndCount();
+  }
+
+  private resolveColumn(field: string): string {
+    const auctionFields: Array<keyof Auction> = [
+      'active',
+      'end_time',
+      'created_at',
+    ];
+
+    const cardFields: Array<keyof Card> = ['name', 'rarity', 'character_type'];
+
+    if (auctionFields.includes(field as keyof Auction)) {
+      return `auction.${field}`;
+    }
+
+    if (cardFields.includes(field as keyof Card)) {
+      return `card.${field}`;
+    }
+
+    throw new Error(`Unsupported filter or sort field: ${field}`);
   }
 }

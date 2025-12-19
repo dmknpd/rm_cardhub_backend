@@ -141,21 +141,8 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     });
   }
 
-  private parseFilters(
-    filters: string,
-  ): Record<string, string | number | Array<string | number>> {
-    try {
-      return JSON.parse(filters) as Record<
-        string,
-        string | number | Array<string | number>
-      >;
-    } catch {
-      return {};
-    }
-  }
-
   private resolveColumn(field: string): string {
-    const userCardFields: Array<keyof UserCard> = ['id', 'obtained_at'];
+    const userCardFields: Array<keyof UserCard> = ['obtained_at'];
 
     const cardFields: Array<keyof Card> = ['name', 'character_type', 'rarity'];
 

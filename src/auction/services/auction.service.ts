@@ -6,7 +6,7 @@ import { AuctionRepository } from '../repositories/auction.repository';
 import { CreateAuctionDto } from '../dto/auction.dto';
 import { UserCardService } from 'src/card/services/user-card.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { EntityManager, FindOptionsWhere, ILike } from 'typeorm';
+import { EntityManager } from 'typeorm';
 import { BidRepository } from '../repositories/bid.repository';
 import { TransactionService } from 'src/transaction/services/transaction.service';
 import { AuctionEmitterService } from '../events/auction-emitter.service';
@@ -56,32 +56,15 @@ export class AuctionService extends AbstractService<
     search?: string,
     sort: keyof Auction = 'end_time',
     order?: 'ASC' | 'DESC',
+    filters?: string,
   ): Promise<[Auction[], number]> {
-    let where: FindOptionsWhere<Auction> | undefined;
-
-    if (search) {
-      where = {
-        userCard: {
-          card: {
-            name: ILike(`%${search}%`),
-          },
-        },
-      };
-    }
-
-    const finalSort = sort ?? 'created_at';
-    const finalDirection = (order ?? 'DESC').toUpperCase();
-
-    const finalOrder = {
-      [finalSort]: finalDirection,
-    };
-
-    return this.repository.findAllAndCountWithFilterAndOrder(
+    return this.repository.findAllPaginatedWithSearch(
       skip,
       take,
-      where,
-      finalOrder,
-      ['userCard', 'userCard.card', 'createdBy'],
+      search,
+      sort,
+      order,
+      filters,
     );
   }
 
