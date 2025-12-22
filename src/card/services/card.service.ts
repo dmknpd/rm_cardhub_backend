@@ -39,6 +39,10 @@ export class CardService extends AbstractService<Card, CardRepository> {
     return super.getByIdWithDetails(id, ['location', 'episodes']);
   }
 
+  public async getRandomCards(limit: number): Promise<Card[]> {
+    return this.repository.findRandomCards(limit);
+  }
+
   //Location
   public async setLocation(cardId: number, locationId: number): Promise<Card> {
     const card = await this.getById(cardId);

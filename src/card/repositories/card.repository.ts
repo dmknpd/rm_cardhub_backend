@@ -23,4 +23,12 @@ export class CardRepository extends AbstractRepository<Card> {
       relations,
     });
   }
+
+  public async findRandomCards(limit: number): Promise<Card[]> {
+    return this.repository
+      .createQueryBuilder('card')
+      .orderBy('RANDOM()')
+      .limit(limit)
+      .getMany();
+  }
 }

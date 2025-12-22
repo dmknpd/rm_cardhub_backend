@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   Patch,
   Post,
@@ -33,6 +34,16 @@ export class CardController extends AbstractController<
 > {
   constructor(cardService: CardService) {
     super(cardService, CardResponseDto, 'Card');
+  }
+
+  @Get('/random')
+  public async getRandomCards(): Promise<SuccessResponse<CardResponseDto>> {
+    const cards = await this.service.getRandomCards(5);
+
+    return {
+      message: `Random Cards fetched successfully`,
+      data: transformToDto(this.responseDtoClass, cards),
+    };
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
