@@ -127,4 +127,17 @@ export class AuctionRepository extends AbstractRepository<Auction> {
 
     throw new Error(`Unsupported filter or sort field: ${field}`);
   }
+
+  public async findRandomActiveAuctions(limit: number): Promise<Auction[]> {
+    return this.repository
+      .createQueryBuilder('auction')
+      .leftJoinAndSelect('auction.userCard', 'userCard')
+      .leftJoinAndSelect('userCard.card', 'card')
+      .leftJoinAndSelect('auction.createdBy', 'createdBy')
+      .where('auction.active = true')
+      .andWhere('auction.end_time > NOW()')
+      .orderBy('RANDOM()')
+      .limit(limit)
+      .getMany();
+  }
 }

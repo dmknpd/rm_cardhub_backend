@@ -26,6 +26,17 @@ export class AuctionController extends AbstractController<
     super(auctionService, AuctionResponseDto, 'Auction');
   }
 
+  @Get('/random')
+  public async getRandomActiveAuctions(): Promise<
+    SuccessResponse<AuctionResponseDto>
+  > {
+    const cards = await this.service.getRandomAuctions(5);
+    return {
+      message: `Random Active Auctions fetched successfully`,
+      data: transformToDto(this.responseDtoClass, cards),
+    };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Post()
   public async create(

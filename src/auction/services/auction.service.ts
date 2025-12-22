@@ -89,6 +89,10 @@ export class AuctionService extends AbstractService<
     return auction;
   }
 
+  public async getRandomAuctions(limit: number): Promise<Auction[]> {
+    return this.repository.findRandomActiveAuctions(limit);
+  }
+
   public async ensureCardAvailableForAuction(
     userId: number,
     userCardId: number,
