@@ -153,10 +153,17 @@ export class CardSetService extends AbstractService<
     search?: string,
     sort?: keyof CardSet,
     order?: 'ASC' | 'DESC',
+    filters?: string,
   ): Promise<[CardSet[], number]> {
-    return super.getAllPaginatedWithSearch(skip, take, search, sort, order, [
-      'cards',
-    ]);
+    return super.getAllPaginatedWithSearch(
+      skip,
+      take,
+      search,
+      sort,
+      order,
+      filters,
+      ['cards'],
+    );
   }
 
   //--- Card Set Rating ---
@@ -174,14 +181,22 @@ export class CardSetService extends AbstractService<
     await this.updateSetBonuses(userId, cardId, 'decrement');
   }
 
-  public async getCompletedCardSetsForUser(userId: number): Promise<CardSet[]> {
-    const allSets = await this.getAll(undefined, ['cards']);
-
-    const statuses = await Promise.all(
-      allSets.map((set) => this.isCardSetCompleted(userId, set)),
+  public async getCompletedCardSetsForUser(
+    userId: number,
+    skip: number,
+    take: number,
+    search?: string,
+    sortBy?: keyof CardSet,
+    sortDir: 'ASC' | 'DESC' = 'DESC',
+  ): Promise<[CardSet[], number]> {
+    return this.repository.findCompletedSetsByUserPaginated(
+      userId,
+      skip,
+      take,
+      search,
+      sortBy,
+      sortDir,
     );
-
-    return allSets.filter((_, i) => statuses[i]);
   }
 
   // --- Check User Card Set ---

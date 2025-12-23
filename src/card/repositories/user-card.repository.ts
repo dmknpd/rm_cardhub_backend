@@ -4,6 +4,7 @@ import { EntityManager, Repository } from 'typeorm';
 
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
 import { UserCard } from 'src/database/entities/users/user_card.entity';
+import { Card } from 'src/database/entities/cards/card.entity';
 
 @Injectable()
 export class UserCardRepository extends AbstractRepository<UserCard> {
@@ -19,6 +20,9 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     skip: number,
     take: number,
     search?: string,
+    sort?: keyof UserCard | keyof Card,
+    order: 'ASC' | 'DESC' = 'DESC',
+    filters?: string,
   ): Promise<[UserCard[], number]> {
     const query = this.repository
       .createQueryBuilder('userCard')
@@ -27,10 +31,34 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
       .skip(skip)
       .take(take);
 
+    /* -------- SEARCH -------- */
     if (search) {
       query.andWhere('LOWER(card.name) LIKE :search', {
         search: `%${search.toLowerCase()}%`,
       });
+    }
+
+    /* -------- FILTERS -------- */
+    if (filters) {
+      const parsed = this.parseFilters(filters);
+
+      Object.entries(parsed).forEach(([key, value]) => {
+        const column = this.resolveColumn(key);
+
+        if (Array.isArray(value)) {
+          query.andWhere(`${column} IN (:...${key})`, { [key]: value });
+        } else {
+          query.andWhere(`${column} = :${key}`, { [key]: value });
+        }
+      });
+    }
+
+    /* -------- SORT -------- */
+    if (sort) {
+      const column = this.resolveColumn(sort);
+      query.orderBy(column, order);
+    } else {
+      query.orderBy('userCard.obtained_at', 'DESC');
     }
 
     return query.getManyAndCount();
@@ -111,5 +139,21 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
       relations: ['card'],
       select: { card: { id: true } },
     });
+  }
+
+  private resolveColumn(field: string): string {
+    const userCardFields: Array<keyof UserCard> = ['obtained_at'];
+
+    const cardFields: Array<keyof Card> = ['name', 'character_type', 'rarity'];
+
+    if (userCardFields.includes(field as keyof UserCard)) {
+      return `userCard.${field}`;
+    }
+
+    if (cardFields.includes(field as keyof Card)) {
+      return `card.${field}`;
+    }
+
+    throw new Error(`Unsupported filter/sort field: ${field}`);
   }
 }

@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Get,
   Headers,
+  Param,
   Post,
   Req,
   UseGuards,
@@ -24,6 +26,20 @@ import type {
 @Controller('payments')
 export class PaymentController {
   constructor(private readonly paymentService: PaymentService) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':reference')
+  public async getPaymentByReference(
+    @Param('reference') reference: string,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<PaymentResponseDto>> {
+    const payment = await this.paymentService.getByReference(reference);
+
+    return {
+      message: `Payment fetched successfully`,
+      data: transformToDto(PaymentResponseDto, payment, currentUser.role),
+    };
+  }
 
   // --- STRIPE ---
   @UseGuards(JwtAuthGuard)

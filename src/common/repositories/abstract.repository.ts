@@ -106,4 +106,18 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
   public async saveWithManager(manager: EntityManager, auction: T): Promise<T> {
     return manager.save(auction);
   }
+
+  // --- Utils ---
+  public parseFilters(
+    filters: string,
+  ): Record<string, string | number | Array<string | number>> {
+    try {
+      return JSON.parse(filters) as Record<
+        string,
+        string | number | Array<string | number>
+      >;
+    } catch {
+      return {};
+    }
+  }
 }

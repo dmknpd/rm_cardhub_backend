@@ -31,9 +31,10 @@ export abstract class AbstractController<
     @CurrentUser() currentUser: DecodedTokenData,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
-    @Query('orderBy') orderBy?: keyof Entity,
-    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'DESC',
+    @Query('sortBy') sortBy?: keyof Entity,
+    @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
     @Query('search') search?: string,
+    @Query('filters') filters?: string,
   ): Promise<PaginatedSuccessResponse<ResponseDto>> {
     const skip = (page - 1) * limit;
 
@@ -41,8 +42,9 @@ export abstract class AbstractController<
       skip,
       limit,
       search,
-      orderBy,
-      orderDir,
+      sortBy,
+      sortDir,
+      filters,
     );
 
     return {

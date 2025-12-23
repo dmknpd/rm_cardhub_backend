@@ -5,16 +5,12 @@ import {
   Param,
   Patch,
   Post,
-  Query,
   UseGuards,
 } from '@nestjs/common';
 
 import { CardService } from '../services/card.service';
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
-import {
-  PaginatedSuccessResponse,
-  SuccessResponse,
-} from 'src/common/types/success-response';
+import { SuccessResponse } from 'src/common/types/success-response';
 import { CardResponseDto } from '../dto/card/card-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
@@ -38,6 +34,16 @@ export class CardController extends AbstractController<
 > {
   constructor(cardService: CardService) {
     super(cardService, CardResponseDto, 'Card');
+  }
+
+  @Get('/random')
+  public async getRandomCards(): Promise<SuccessResponse<CardResponseDto>> {
+    const cards = await this.service.getRandomCards(5);
+
+    return {
+      message: `Random Cards fetched successfully`,
+      data: transformToDto(this.responseDtoClass, cards),
+    };
   }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
@@ -66,38 +72,6 @@ export class CardController extends AbstractController<
     return {
       message: `${this.entityName} updated successfully`,
       data: transformToDto(this.responseDtoClass, updated, currentUser.role),
-    };
-  }
-
-  @Get()
-  public async getAllPaginated(
-    @CurrentUser() currentUser: DecodedTokenData,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 20,
-    @Query('orderBy') orderBy?: keyof Card,
-    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'DESC',
-    @Query('search') search?: string,
-  ): Promise<PaginatedSuccessResponse<CardResponseDto>> {
-    const role = currentUser ? currentUser.role : UserRole.USER;
-    const skip = (page - 1) * limit;
-
-    const [entities, total] = await this.service.getAllPaginatedWithSearch(
-      skip,
-      limit,
-      search,
-      orderBy,
-      orderDir,
-    );
-
-    return {
-      message: `${this.entityName}s fetched successfully`,
-      data: transformToDto(this.responseDtoClass, entities, role),
-      pagination: {
-        total,
-        page,
-        totalPages: Math.ceil(total / limit),
-        limit,
-      },
     };
   }
 

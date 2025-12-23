@@ -54,9 +54,15 @@ export class TransactionRepository extends AbstractRepository<Transaction> {
   ): Promise<[Transaction[], number]> {
     const where = [{ fromUser: { id: userId } }, { toUser: { id: userId } }];
 
-    return this.findAllAndCountWithFilterAndOrder(skip, take, where, {
-      created_at: order,
-    });
+    return this.findAllAndCountWithFilterAndOrder(
+      skip,
+      take,
+      where,
+      {
+        created_at: order,
+      },
+      ['fromUser', 'toUser', 'auction', 'payment'],
+    );
   }
 
   public async findAuctionTransactionsByUserId(

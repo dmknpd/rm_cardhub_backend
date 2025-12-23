@@ -56,12 +56,16 @@ export class AuctionService extends AbstractService<
     search?: string,
     sort: keyof Auction = 'end_time',
     order?: 'ASC' | 'DESC',
+    filters?: string,
   ): Promise<[Auction[], number]> {
-    return super.getAllPaginatedWithSearch(skip, take, search, sort, order, [
-      'userCard',
-      'userCard.card',
-      'createdBy',
-    ]);
+    return this.repository.findAllPaginatedWithSearch(
+      skip,
+      take,
+      search,
+      sort,
+      order,
+      filters,
+    );
   }
 
   public async getByIdWithDetails(id: number): Promise<Auction> {
@@ -83,6 +87,10 @@ export class AuctionService extends AbstractService<
     }
 
     return auction;
+  }
+
+  public async getRandomAuctions(limit: number): Promise<Auction[]> {
+    return this.repository.findRandomActiveAuctions(limit);
   }
 
   public async ensureCardAvailableForAuction(

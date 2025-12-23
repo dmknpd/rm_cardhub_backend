@@ -9,7 +9,6 @@ import { AbstractService } from 'src/common/services/abstract.service';
 import { ChatRepository } from '../repositories/chat.repository';
 import { Chat } from 'src/database/entities/chats/chat.entity';
 import { UserService } from 'src/user/services/user.service';
-import { AlreadyExistsException } from 'src/common/exceptions/already-exist.exception';
 
 @Injectable()
 export class ChatService extends AbstractService<Chat, ChatRepository> {
@@ -41,7 +40,7 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     );
 
     if (chatExist) {
-      throw new AlreadyExistsException('Chat');
+      return chatExist;
     }
 
     const chat = await this.create({
@@ -65,10 +64,8 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     return userChatsPaginated;
   }
 
-  public async getUserChats(userId: number): Promise<Chat[]> {
-    const userChats = await this.repository.findUsersChats(userId);
-
-    return userChats;
+  public async getUserChats(userId: number, search?: string): Promise<Chat[]> {
+    return this.repository.findUsersChats(userId, search);
   }
 
   public async getChatWithUsersById(

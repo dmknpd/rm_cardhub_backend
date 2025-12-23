@@ -4,6 +4,7 @@ import {
   FindOptionsOrder,
   FindOptionsWhere,
   ILike,
+  In,
   ObjectLiteral,
 } from 'typeorm';
 
@@ -48,19 +49,28 @@ export abstract class AbstractService<
     search?: string,
     sort?: keyof T,
     order?: 'ASC' | 'DESC',
+    filters?: string,
     relations?: string[],
   ): Promise<[T[], number]> {
-    let where: FindOptionsWhere<T> | undefined;
+    const baseWhere: FindOptionsWhere<T> | undefined =
+      search && this.searchField
+        ? ({ [this.searchField]: ILike(`%${search}%`) } as FindOptionsWhere<T>)
+        : undefined;
 
-    if (search && !!this.searchField) {
-      where = {
-        [this.searchField]: ILike(`%${search}%`),
-      } as FindOptionsWhere<T>;
+    const additionalFilters = this.buildFilters(filters);
+
+    let finalWhere: FindOptionsWhere<T> | undefined;
+
+    if (baseWhere && additionalFilters) {
+      finalWhere = { ...baseWhere, ...additionalFilters };
+    } else if (baseWhere) {
+      finalWhere = baseWhere;
+    } else if (additionalFilters) {
+      finalWhere = additionalFilters;
     }
 
     const finalSort = sort ?? 'created_at';
     const finalDirection = (order ?? 'DESC').toUpperCase();
-
     const finalOrder = {
       [finalSort]: finalDirection,
     } as FindOptionsOrder<T>;
@@ -68,7 +78,7 @@ export abstract class AbstractService<
     return this.repository.findAllAndCountWithFilterAndOrder(
       skip,
       take,
-      where,
+      finalWhere,
       finalOrder,
       relations,
     );
@@ -142,5 +152,27 @@ export abstract class AbstractService<
     }
 
     await this.repository.delete(id);
+  }
+
+  // --- Utils ---
+  private buildFilters(filters?: string): FindOptionsWhere<T> | undefined {
+    if (!filters) return undefined;
+
+    try {
+      const parsed = JSON.parse(filters) as Record<
+        string,
+        string | number | Array<string | number>
+      >;
+      const result: Record<string, any> = {};
+
+      for (const key in parsed) {
+        const value = parsed[key];
+        result[key] = Array.isArray(value) ? In(value) : value;
+      }
+
+      return result as FindOptionsWhere<T>;
+    } catch {
+      return undefined;
+    }
   }
 }

@@ -6,13 +6,17 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CardSetService } from '../services/card-set.service';
 
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { SuccessResponse } from 'src/common/types/success-response';
+import {
+  PaginatedSuccessResponse,
+  SuccessResponse,
+} from 'src/common/types/success-response';
 import { CardSetResponseDto } from '../dto/card-set/card-set-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { AdminGuard } from 'src/user/auth/guards/admin.guard';
@@ -73,14 +77,28 @@ export class CardSetController extends AbstractController<
   public async getCompletedSetsByUser(
     @Param('userId') userId: number,
     @CurrentUser() currentUser: DecodedTokenData,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 20,
+    @Query('sortBy') sortBy?: keyof CardSet,
+    @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
+    @Query('search') search?: string,
   ): Promise<
-    SuccessResponse<{
+    PaginatedSuccessResponse<{
       cardSets: CardSetResponseDto;
       user: UserResponseDto;
     }>
   > {
-    const cardSetWithCards =
-      await this.service.getCompletedCardSetsForUser(userId);
+    const skip = (page - 1) * limit;
+
+    const [cardSetWithCards, total] =
+      await this.service.getCompletedCardSetsForUser(
+        userId,
+        skip,
+        limit,
+        search,
+        sortBy,
+        sortDir,
+      );
 
     const user = await this.userService.getById(userId);
 
@@ -93,6 +111,12 @@ export class CardSetController extends AbstractController<
           currentUser.role,
         ),
         user: transformToDto(UserResponseDto, user, currentUser.role),
+      },
+      pagination: {
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
       },
     };
   }

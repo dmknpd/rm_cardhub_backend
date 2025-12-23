@@ -5,6 +5,7 @@ import {
   Get,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -41,9 +42,10 @@ export class ChatController {
   public async getUserChats(
     @CurrentUser('userId') userId: number,
     @CurrentUser('role') role: UserRole,
+    @Query('search') search?: string,
   ): Promise<SuccessResponse<ChatResponseDto>> {
-    const userChats = await this.chatService.getUserChats(userId);
-
+    const userChats = await this.chatService.getUserChats(userId, search);
+    console.log(search);
     return {
       message: 'User Chats fetched successfully',
       data: transformToDto(ChatResponseDto, userChats, role),
