@@ -26,7 +26,7 @@ export class UserService extends AbstractService<User, UserRepository> {
   public async createUser(
     login: string,
     email: string,
-    password: string,
+    password?: string,
   ): Promise<User> {
     const existingUser = await this.isExists({ email });
 
@@ -40,13 +40,14 @@ export class UserService extends AbstractService<User, UserRepository> {
       throw new AlreadyExistsException(this.entityName, 'login');
     }
 
-    const hashedPassword = await this.hashPassword(password);
-
     const userData: DeepPartial<User> = {
       login,
       email,
-      password: hashedPassword,
     };
+
+    if (password) {
+      userData.password = await this.hashPassword(password);
+    }
 
     const user = await this.create(userData);
 
