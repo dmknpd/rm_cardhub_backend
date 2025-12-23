@@ -2,7 +2,8 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 
 import { UserService } from 'src/user/services/user.service';
 import { TokenService } from './token.service';
-import { JwtTokenPair } from '../types/jwt';
+import { JwtTokenPair, RefreshTokenData } from '../types/jwt';
+import { nanoid } from 'nanoid';
 
 @Injectable()
 export class AuthService {
@@ -66,5 +67,29 @@ export class AuthService {
 
   public async logoutAll(refreshToken: string): Promise<void> {
     await this.tokenService.revokeAllRefreshTokens(refreshToken);
+  }
+
+  // --- Google ---
+  public async loginOrRegisterOAuth(
+    email: string,
+    login: string,
+    device?: string,
+    ip?: string,
+  ): Promise<RefreshTokenData> {
+    let user = await this.userService.getByEmail(email);
+
+    if (!user) {
+      const id = nanoid(7);
+      const uniqueLogin = `${login}_${id}`;
+
+      user = await this.userService.createUser(uniqueLogin, email);
+    }
+
+    const tokens = await this.tokenService.generateTokenPair(user, device, ip);
+
+    return {
+      token: tokens.refreshToken,
+      expiresIn: tokens.refreshExpiresIn,
+    };
   }
 }
