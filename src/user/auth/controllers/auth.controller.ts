@@ -21,6 +21,7 @@ import { SuccessResponse } from 'src/common/types/success-response';
 import { AccessTokenData } from '../types/jwt';
 import { GoogleAuthGuard } from '../guards/google-auth.guard';
 import { ConfigService } from '@nestjs/config';
+import { GoogleUser } from '../types/GoogleUser';
 
 @Controller('auth')
 export class AuthController {
@@ -126,18 +127,17 @@ export class AuthController {
 
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
-  public async googleAuthRedirect(
+  public async googleAuthCallback(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
     @Headers('user-agent') userAgent?: string,
     @Ip() ip?: string,
   ): Promise<void> {
     const device = this.getDeviceInfo(userAgent);
-    const user = req.user as { email: string; login: string };
+    const user = req.user as GoogleUser;
 
     const { token, expiresIn } = await this.authService.loginOrRegisterOAuth(
-      user.email,
-      user.login,
+      user,
       device,
       ip,
     );
