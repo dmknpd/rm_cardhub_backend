@@ -126,8 +126,8 @@ export class UserController {
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
-    @Query('orderBy') orderBy?: keyof User,
-    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'ASC',
+    @Query('sortBy') sortBy?: keyof User,
+    @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
     @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<UserResponseDto>> {
     const skip = (page - 1) * limit;
@@ -136,8 +136,8 @@ export class UserController {
       skip,
       limit,
       search,
-      orderBy,
-      orderDir,
+      sortBy,
+      sortDir,
     );
 
     return {
