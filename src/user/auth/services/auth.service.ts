@@ -3,7 +3,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from 'src/user/services/user.service';
 import { TokenService } from './token.service';
 import { JwtTokenPair, RefreshTokenData } from '../types/jwt';
-import { nanoid } from 'nanoid';
+import { GoogleUser } from '../types/GoogleUser';
 
 @Injectable()
 export class AuthService {
@@ -33,8 +33,22 @@ export class AuthService {
   ): Promise<JwtTokenPair> {
     const user = await this.userService.getByEmail(email);
 
-    const isUserValid =
-      user && (await this.userService.comparePassword(password, user.password));
+    if (!user) {
+      throw new UnauthorizedException(
+        'User does not exist or invalid credentials',
+      );
+    }
+
+    if (!user.password) {
+      throw new UnauthorizedException(
+        'This account uses social login. Use Google to sign in.',
+      );
+    }
+
+    const isUserValid = await this.userService.comparePassword(
+      password,
+      user.password,
+    );
 
     if (!isUserValid) {
       throw new UnauthorizedException(
@@ -71,18 +85,22 @@ export class AuthService {
 
   // --- Google ---
   public async loginOrRegisterOAuth(
-    email: string,
-    login: string,
+    googleUser: GoogleUser,
     device?: string,
     ip?: string,
   ): Promise<RefreshTokenData> {
-    let user = await this.userService.getByEmail(email);
+    const { googleId, email, login } = googleUser;
+
+    let user = await this.userService.getByGoogleId(googleId);
 
     if (!user) {
-      const id = nanoid(7);
-      const uniqueLogin = `${login}_${id}`;
+      user = await this.userService.getByEmail(email);
 
-      user = await this.userService.createUser(uniqueLogin, email);
+      if (user) {
+        await this.userService.setGoogleId(user.id, googleId);
+      } else {
+        user = await this.userService.createOAuthUser(login, email, googleId);
+      }
     }
 
     const tokens = await this.tokenService.generateTokenPair(user, device, ip);
