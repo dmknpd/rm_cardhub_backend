@@ -36,6 +36,9 @@ export class User {
   @Column({ type: 'varchar', length: 100, unique: true })
   email: string;
 
+  @Column({ type: 'varchar', nullable: true, unique: true })
+  googleId: string;
+
   @Column({
     type: 'enum',
     enum: UserRole,
