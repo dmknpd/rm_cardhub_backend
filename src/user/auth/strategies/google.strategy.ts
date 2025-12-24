@@ -20,19 +20,16 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     profile: Profile,
     done: VerifyCallback,
   ) {
-    const { name, emails } = profile;
+    const { id, name, emails } = profile;
 
-    if (name && emails) {
-      const login = name.givenName;
-      const email = emails[0].value;
-
-      const user = { login, email };
-      return done(null, user);
+    if (!name || !emails?.length) {
+      throw new UnauthorizedException('Failed to get data from Google');
     }
 
-    return done(
-      new UnauthorizedException('Failed to get data from Google'),
-      false,
-    );
+    const login = name.givenName;
+    const email = emails[0].value;
+
+    const user = { googleId: id, login, email };
+    return done(null, user);
   }
 }
