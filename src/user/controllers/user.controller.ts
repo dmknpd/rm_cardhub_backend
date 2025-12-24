@@ -17,6 +17,7 @@ import {
 } from 'src/common/types/success-response';
 import {
   UpdateUserDto,
+  UpdateUserPasswordDto,
   UpdateUserRatingDto,
   UpdateUserRoleDto,
 } from '../dto/update-user.dto';
@@ -54,6 +55,21 @@ export class UserController {
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.updateUser(id, dto);
+
+    return {
+      message: 'User updated successfully',
+      data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, OwnerGuard)
+  @Patch(':id/password')
+  public async updateUserPassword(
+    @Param('id') id: number,
+    @Body() dto: UpdateUserPasswordDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const updatedUser = await this.userService.updateUserPassword(id, dto);
 
     return {
       message: 'User updated successfully',
