@@ -12,6 +12,7 @@ import { AuctionResponseDto } from '../dto/auction-response.dto';
 import { CreateAuctionDto } from '../dto/auction.dto';
 import { BidService } from '../services/bid.service';
 import { BidResponseDto } from '../dto/bid-response.dto';
+import { UserRole } from 'src/database/entities/users/user.entity';
 
 @Controller('auctions')
 export class AuctionController extends AbstractController<
@@ -72,6 +73,23 @@ export class AuctionController extends AbstractController<
         ),
         maxBid: transformToDto(BidResponseDto, maxBid, currentUser.role),
       },
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/cancel')
+  public async cancelAuction(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<AuctionResponseDto>> {
+    const { userId, role } = currentUser;
+    const isAdmin = role === UserRole.ADMIN;
+
+    const auction = await this.service.cancelAuction(id, userId, isAdmin);
+
+    return {
+      message: `Auction canceled successfully`,
+      data: transformToDto(this.responseDtoClass, auction, currentUser.role),
     };
   }
 }
