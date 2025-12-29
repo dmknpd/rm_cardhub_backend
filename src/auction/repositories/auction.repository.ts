@@ -98,11 +98,13 @@ export class AuctionRepository extends AbstractRepository<Auction> {
     }
 
     /* ---------- SORT ---------- */
+    query.addOrderBy('auction.active', 'DESC');
+
     if (sort) {
       const column = this.resolveColumn(sort);
-      query.orderBy(column, order);
+      query.addOrderBy(column, order);
     } else {
-      query.orderBy('auction.end_time', 'DESC');
+      query.addOrderBy('auction.end_time', 'DESC');
     }
 
     return query.getManyAndCount();
@@ -111,6 +113,7 @@ export class AuctionRepository extends AbstractRepository<Auction> {
   private resolveColumn(field: string): string {
     const auctionFields: Array<keyof Auction> = [
       'active',
+      'canceled',
       'end_time',
       'created_at',
     ];
