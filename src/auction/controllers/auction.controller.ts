@@ -92,4 +92,16 @@ export class AuctionController extends AbstractController<
       data: transformToDto(this.responseDtoClass, auction, currentUser.role),
     };
   }
+
+  //  --- Card Price History ---
+  @UseGuards(JwtAuthGuard)
+  @Get('cards/:cardId/price-history')
+  public async getPriceHistory(@Param('cardId') cardId: number) {
+    const priceHistory = await this.service.getPriceHistoryByCard(cardId);
+
+    return {
+      message: `Card ${cardId} price history fetched successfully`,
+      data: priceHistory,
+    };
+  }
 }

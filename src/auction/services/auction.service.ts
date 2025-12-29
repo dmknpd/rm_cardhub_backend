@@ -257,6 +257,10 @@ export class AuctionService extends AbstractService<
     });
   }
 
+  public getPriceHistoryByCard(cardId: number) {
+    return this.repository.findAuctionPriceHistory(cardId);
+  }
+
   // --- Schedule ---
   @Cron(CronExpression.EVERY_MINUTE)
   public async handleCron() {
