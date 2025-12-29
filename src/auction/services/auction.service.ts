@@ -245,6 +245,10 @@ export class AuctionService extends AbstractService<
         });
       }
 
+      setImmediate(() => {
+        this.auctionEmitter.emitAuctionCancelEvent(auctionId);
+      });
+
       console.log(
         `Auction ${auctionId} canceled. Card ${auction.userCard.card.name} remains with user ${auction.createdBy.id}`,
       );

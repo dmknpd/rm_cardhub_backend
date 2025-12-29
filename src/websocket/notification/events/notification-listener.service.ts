@@ -11,8 +11,10 @@ import {
 import { NotificationService } from '../services/notification.service';
 import { NEW_MESSAGE_EVENT } from 'src/websocket/events/gateway-emitter.service';
 import {
-  BID_OUTBID,
-  BID_REFUND,
+  AUCTION_CANCEL_EVENT,
+  AUCTION_END_EVENT,
+  BID_OUTBID_EVENT,
+  BID_REFUND_EVENT,
 } from 'src/auction/events/auction-emitter.service';
 
 @Injectable()
@@ -153,8 +155,41 @@ export class NotificationListenerService {
     }
   }
 
+  // --- Auctions ---
+  @OnEvent(AUCTION_END_EVENT)
+  public async handleAuctionEnd(auctionId: number) {
+    try {
+      await this.notificationService.notifyAuctionEndedOwner(auctionId);
+
+      this.logger.log(
+        `Sent auction ended notification to owner for auction ${auctionId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send auction ended notification for auction ${auctionId}`,
+        error,
+      );
+    }
+  }
+
+  @OnEvent(AUCTION_CANCEL_EVENT)
+  public async handleAuctionCancel(auctionId: number) {
+    try {
+      await this.notificationService.notifyAuctionCanceledOwner(auctionId);
+
+      this.logger.log(
+        `Sent auction canceled notification to owner for auction ${auctionId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send auction canceled notification for auction ${auctionId}`,
+        error,
+      );
+    }
+  }
+
   // --- Bids ---
-  @OnEvent(BID_OUTBID)
+  @OnEvent(BID_OUTBID_EVENT)
   public async handleBidOutbid(payload: { auctionId: number; userId: number }) {
     const { auctionId, userId } = payload;
 
@@ -172,7 +207,7 @@ export class NotificationListenerService {
     }
   }
 
-  @OnEvent(BID_REFUND)
+  @OnEvent(BID_REFUND_EVENT)
   public async handleBidRefund(payload: { auctionId: number; userId: number }) {
     const { auctionId, userId } = payload;
 
