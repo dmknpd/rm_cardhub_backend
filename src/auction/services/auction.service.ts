@@ -73,7 +73,6 @@ export class AuctionService extends AbstractService<
       'userCard',
       'userCard.card',
       'createdBy',
-      'bids',
     ]);
   }
 
@@ -237,6 +236,14 @@ export class AuctionService extends AbstractService<
       auction.end_time = new Date();
 
       await manager.save(auction);
+
+      if (highestBid?.user) {
+        const highestBidUserId = highestBid.user.id;
+
+        setImmediate(() => {
+          this.auctionEmitter.emitBidRefundEvent(auctionId, highestBidUserId);
+        });
+      }
 
       console.log(
         `Auction ${auctionId} canceled. Card ${auction.userCard.card.name} remains with user ${auction.createdBy.id}`,

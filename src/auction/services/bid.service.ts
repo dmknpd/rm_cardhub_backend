@@ -121,9 +121,14 @@ export class BidService extends AbstractService<Bid, BidRepository> {
             oldBidUser.id,
             auctionId,
           );
+
+          setImmediate(() => {
+            this.auctionEmitter.emitBidOutbidEvent(auctionId, oldBidUser.id);
+            this.auctionEmitter.emitBidRefundEvent(auctionId, oldBidUser.id);
+          });
         }
 
-        const newBid = this.repository.createBidWithManager(
+        const newBid = await this.repository.createBidWithManager(
           manager,
           amount,
           auctionId,

@@ -86,7 +86,7 @@ export class NotificationService {
   public async notifyBidOutbid(userId: number, auctionId: number) {
     await this.notify(
       userId,
-      () => this.auctionService.getById(auctionId),
+      () => this.auctionService.getByIdWithDetails(auctionId),
       AuctionResponseDto,
       'bidOutbidNotification',
     );
@@ -95,7 +95,7 @@ export class NotificationService {
   public async notifyBidRefund(userId: number, auctionId: number) {
     await this.notify(
       userId,
-      () => this.auctionService.getById(auctionId),
+      () => this.auctionService.getByIdWithDetails(auctionId),
       AuctionResponseDto,
       'bidRefundNotification',
     );
