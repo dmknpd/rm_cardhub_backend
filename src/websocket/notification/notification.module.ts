@@ -6,9 +6,17 @@ import { CardModule } from 'src/card/card.module';
 import { NotificationListenerService } from './events/notification-listener.service';
 import { ChatModule } from 'src/chat/chat.module';
 import { WebsocketModule } from '../websocket.module';
+import { AuctionModule } from 'src/auction/auction.module';
 
 @Module({
-  imports: [UserModule, AuthModule, CardModule, ChatModule, WebsocketModule],
+  imports: [
+    UserModule,
+    AuthModule,
+    CardModule,
+    ChatModule,
+    WebsocketModule,
+    AuctionModule,
+  ],
   providers: [NotificationService, NotificationListenerService],
   exports: [NotificationService],
 })

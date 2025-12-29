@@ -11,6 +11,8 @@ import { CardSetService } from 'src/card/services/card-set.service';
 import { MessageService } from 'src/chat/services/message.service';
 import { AppGateway } from 'src/websocket/gateway/app.gateway';
 import { MessageResponseDto } from 'src/chat/dto/message-response.dto';
+import { AuctionService } from 'src/auction/services/auction.service';
+import { AuctionResponseDto } from 'src/auction/dto/auction-response.dto';
 
 @Injectable()
 export class NotificationService {
@@ -20,6 +22,7 @@ export class NotificationService {
     private readonly cardService: CardService,
     private readonly cardSetService: CardSetService,
     private readonly messageService: MessageService,
+    private readonly auctionService: AuctionService,
   ) {}
 
   // --- Message ---
@@ -43,63 +46,73 @@ export class NotificationService {
 
   // --- Cards ---
   public async notifyCardAcquired(userId: number, cardId: number) {
-    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
-
-    if (socketIds.length === 0) return;
-
-    const card = await this.cardService.getById(cardId);
-    const cardDto = transformToDto(CardResponseDto, card);
-
-    this.appGateway.sendNotification<CardResponseDto>(
-      socketIds,
+    await this.notify(
+      userId,
+      () => this.cardService.getById(cardId),
+      CardResponseDto,
       'cardAcquiredNotification',
-      cardDto,
     );
   }
 
   public async notifyCardRemoved(userId: number, cardId: number) {
-    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
-
-    if (socketIds.length === 0) return;
-
-    const card = await this.cardService.getById(cardId);
-    const cardDto = transformToDto(CardResponseDto, card);
-
-    this.appGateway.sendNotification<CardResponseDto>(
-      socketIds,
+    await this.notify(
+      userId,
+      () => this.cardService.getById(cardId),
+      CardResponseDto,
       'cardRemovedNotification',
-      cardDto,
     );
   }
 
   // --- Card Sets ---
   public async notifyCardSetCompleted(userId: number, cardSetId: number) {
-    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
-
-    if (socketIds.length === 0) return;
-
-    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
-    const cardSetDto = transformToDto(CardSetResponseDto, cardSet);
-
-    this.appGateway.sendNotification<CardSetResponseDto>(
-      socketIds,
-      'cardSetCompleted',
-      cardSetDto,
+    await this.notify(
+      userId,
+      () => this.cardSetService.getCardSetWithCards(cardSetId),
+      CardSetResponseDto,
+      'cardSetCompletedNotification',
     );
   }
 
   public async notifyCardSetBroken(userId: number, cardSetId: number) {
-    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
+    await this.notify(
+      userId,
+      () => this.cardSetService.getCardSetWithCards(cardSetId),
+      CardSetResponseDto,
+      'cardSetBrokenNotification',
+    );
+  }
 
+  // --- Bids ---
+  public async notifyBidOutbid(userId: number, auctionId: number) {
+    await this.notify(
+      userId,
+      () => this.auctionService.getById(auctionId),
+      AuctionResponseDto,
+      'bidOutbidNotification',
+    );
+  }
+
+  public async notifyBidRefund(userId: number, auctionId: number) {
+    await this.notify(
+      userId,
+      () => this.auctionService.getById(auctionId),
+      AuctionResponseDto,
+      'bidRefundNotification',
+    );
+  }
+
+  private async notify<T, R>(
+    userId: number,
+    getEntity: () => Promise<T>,
+    dtoClass: new () => R,
+    event: string,
+  ) {
+    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
     if (socketIds.length === 0) return;
 
-    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
-    const cardSetDto = transformToDto(CardSetResponseDto, cardSet);
+    const entity = await getEntity();
+    const dto = transformToDto(dtoClass, entity);
 
-    this.appGateway.sendNotification<CardSetResponseDto>(
-      socketIds,
-      'cardSetBroken',
-      cardSetDto,
-    );
+    this.appGateway.sendNotification<R>(socketIds, event, dto);
   }
 }
