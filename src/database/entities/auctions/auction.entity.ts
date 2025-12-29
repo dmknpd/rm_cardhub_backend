@@ -38,6 +38,9 @@ export class Auction {
   @Column({ type: 'boolean', default: true })
   active: boolean;
 
+  @Column({ type: 'boolean', default: false })
+  canceled: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
