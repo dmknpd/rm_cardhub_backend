@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Headers,
   HttpCode,
   Ip,
@@ -18,10 +19,16 @@ import { UAParser } from 'ua-parser-js';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { SuccessResponse } from 'src/common/types/success-response';
 import { AccessTokenData } from '../types/jwt';
+import { GoogleAuthGuard } from '../guards/google-auth.guard';
+import { ConfigService } from '@nestjs/config';
+import { GoogleUser } from '../types/GoogleUser';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private configService: ConfigService,
+  ) {}
 
   @Post('register')
   public async register(
@@ -111,6 +118,39 @@ export class AuthController {
 
     res.clearCookie('refreshToken');
     return { message: 'User logged out successfully' };
+  }
+
+  // --- Google ---
+  @Get('google/login')
+  @UseGuards(GoogleAuthGuard)
+  public async googleAuth() {}
+
+  @Get('google/callback')
+  @UseGuards(GoogleAuthGuard)
+  public async googleAuthCallback(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Headers('user-agent') userAgent?: string,
+    @Ip() ip?: string,
+  ): Promise<void> {
+    const device = this.getDeviceInfo(userAgent);
+    const user = req.user as GoogleUser;
+
+    const { token, expiresIn } = await this.authService.loginOrRegisterOAuth(
+      user,
+      device,
+      ip,
+    );
+
+    res.cookie('refreshToken', token, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      maxAge: expiresIn,
+    });
+
+    const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+    return res.redirect(`${frontendUrl}`);
   }
 
   // --- Utils ---

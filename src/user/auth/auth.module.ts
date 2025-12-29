@@ -13,6 +13,7 @@ import { TokenRepository } from './repositories/token.repository';
 import { UserModule } from '../user.module';
 import { WsAuthService } from './services/ws-auth.service';
 import { WsJwtGuard } from './guards/ws-auth.guard';
+import { GoogleStrategy } from './strategies/google.strategy';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { WsJwtGuard } from './guards/ws-auth.guard';
     JwtStrategy,
     WsAuthService,
     WsJwtGuard,
+    GoogleStrategy,
   ],
   exports: [WsJwtGuard, WsAuthService],
 })

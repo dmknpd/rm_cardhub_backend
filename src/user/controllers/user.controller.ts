@@ -17,6 +17,7 @@ import {
 } from 'src/common/types/success-response';
 import {
   UpdateUserDto,
+  UpdateUserPasswordDto,
   UpdateUserRatingDto,
   UpdateUserRoleDto,
 } from '../dto/update-user.dto';
@@ -54,6 +55,21 @@ export class UserController {
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<UserResponseDto>> {
     const updatedUser = await this.userService.updateUser(id, dto);
+
+    return {
+      message: 'User updated successfully',
+      data: transformToDto(UserResponseDto, updatedUser, role),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard, OwnerGuard)
+  @Patch(':id/password')
+  public async updateUserPassword(
+    @Param('id') id: number,
+    @Body() dto: UpdateUserPasswordDto,
+    @CurrentUser('role') role: UserRole,
+  ): Promise<SuccessResponse<UserResponseDto>> {
+    const updatedUser = await this.userService.updateUserPassword(id, dto);
 
     return {
       message: 'User updated successfully',
@@ -110,8 +126,8 @@ export class UserController {
     @CurrentUser('role') role: UserRole,
     @Query('page') page: number = 1,
     @Query('limit') limit: number = 20,
-    @Query('orderBy') orderBy?: keyof User,
-    @Query('orderDir') orderDir: 'ASC' | 'DESC' = 'ASC',
+    @Query('sortBy') sortBy?: keyof User,
+    @Query('sortDir') sortDir: 'ASC' | 'DESC' = 'DESC',
     @Query('search') search?: string,
   ): Promise<PaginatedSuccessResponse<UserResponseDto>> {
     const skip = (page - 1) * limit;
@@ -120,8 +136,8 @@ export class UserController {
       skip,
       limit,
       search,
-      orderBy,
-      orderDir,
+      sortBy,
+      sortDir,
     );
 
     return {

@@ -20,11 +20,15 @@ export class UpdateUserDto {
   @IsEmail({}, { message: 'Email must be a valid email address' })
   @MaxLength(100, { message: 'Email must be at most 100 characters' })
   email?: string;
+}
 
+export class UpdateUserPasswordDto {
   @IsOptional()
+  oldPassword?: string;
+
   @MinLength(6, { message: 'Password must be at least 6 characters' })
   @MaxLength(100, { message: 'Password must be at most 100 characters' })
-  password?: string;
+  password: string;
 
   @MatchPassword({ message: 'Confirm password must match password' })
   confirmPassword: string;

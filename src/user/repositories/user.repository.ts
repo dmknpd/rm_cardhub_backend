@@ -18,6 +18,10 @@ export class UserRepository extends AbstractRepository<User> {
     return this.findOne({ email });
   }
 
+  public async findOneByGoogleId(googleId: string): Promise<User | null> {
+    return this.findOne({ googleId });
+  }
+
   public async updateUserRating(
     userId: number,
     rating: number,
