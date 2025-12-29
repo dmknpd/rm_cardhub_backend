@@ -218,6 +218,12 @@ export class AuctionService extends AbstractService<
         );
 
       if (highestBid) {
+        if (!isAdmin) {
+          throw new BadRequestException(
+            'Cannot cancel auction: bids have already been placed.',
+          );
+        }
+
         await this.transactionService.createAuctionRefundTransactionWithManager(
           manager,
           highestBid.amount,
