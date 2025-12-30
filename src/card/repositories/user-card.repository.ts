@@ -133,6 +133,22 @@ export class UserCardRepository extends AbstractRepository<UserCard> {
     return (result.affected ?? 0) > 0;
   }
 
+  public async findUserCardsStats(userId: number): Promise<
+    {
+      rarity: string;
+      count: number;
+    }[]
+  > {
+    return this.repository
+      .createQueryBuilder('userCard')
+      .leftJoin('userCard.card', 'card')
+      .select('card.rarity', 'rarity')
+      .addSelect('COUNT(*)', 'count')
+      .where('userCard.user_id = :userId', { userId })
+      .groupBy('card.rarity')
+      .getRawMany();
+  }
+
   public async findUserCardsIds(userId: number): Promise<UserCard[]> {
     return this.repository.find({
       where: { user: { id: userId } },

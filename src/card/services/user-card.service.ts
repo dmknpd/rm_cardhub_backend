@@ -12,6 +12,7 @@ import { UserService } from 'src/user/services/user.service';
 import { EntityManager } from 'typeorm';
 import { CardEmitterService } from '../events/card-emitter.service';
 import { Card } from 'src/database/entities/cards/card.entity';
+import { UserCardsStats } from '../types/user-card-stats.type';
 
 @Injectable()
 export class UserCardService extends AbstractService<
@@ -180,5 +181,29 @@ export class UserCardService extends AbstractService<
     const userCardsIds = await this.repository.findUserCardsIds(userId);
 
     return userCardsIds.map((userCard) => userCard.card.id);
+  }
+
+  public async getUserCardsStats(userId: number): Promise<UserCardsStats> {
+    await this.userService.getById(userId);
+
+    const rawStats = await this.repository.findUserCardsStats(userId);
+
+    const stats = {
+      total: 0,
+      byRarity: {
+        common: 0,
+        rare: 0,
+        epic: 0,
+        legendary: 0,
+      },
+    };
+
+    for (const row of rawStats) {
+      const count = Number(row.count);
+      stats.byRarity[row.rarity] = count;
+      stats.total += count;
+    }
+
+    return stats;
   }
 }
