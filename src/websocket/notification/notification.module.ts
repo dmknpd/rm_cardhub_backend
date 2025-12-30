@@ -7,6 +7,7 @@ import { NotificationListenerService } from './events/notification-listener.serv
 import { ChatModule } from 'src/chat/chat.module';
 import { WebsocketModule } from '../websocket.module';
 import { AuctionModule } from 'src/auction/auction.module';
+import { NotificationRepository } from './repositories/notification.repository';
 
 @Module({
   imports: [
@@ -17,7 +18,11 @@ import { AuctionModule } from 'src/auction/auction.module';
     WebsocketModule,
     AuctionModule,
   ],
-  providers: [NotificationService, NotificationListenerService],
+  providers: [
+    NotificationService,
+    NotificationListenerService,
+    NotificationRepository,
+  ],
   exports: [NotificationService],
 })
 export class NotificationModule {}
