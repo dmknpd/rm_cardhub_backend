@@ -1,6 +1,16 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { PaginatedSuccessResponse } from 'src/common/types/success-response';
+import {
+  PaginatedSuccessResponse,
+  SuccessResponse,
+} from 'src/common/types/success-response';
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { NotificationResponseDto } from '../dto/notification-response.dto';
 import { NotificationService } from '../services/notification.service';
@@ -34,5 +44,24 @@ export class NotificationController {
         limit,
       },
     };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/read')
+  public async markAsRead(
+    @CurrentUser('userId') userId: number,
+    @Param('id') notificationId: number,
+  ): Promise<SuccessResponse> {
+    await this.service.markAsRead(notificationId);
+    return { message: 'Notification marked as read' };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('read-all')
+  public async markAllAsRead(
+    @CurrentUser('userId') userId: number,
+  ): Promise<SuccessResponse> {
+    await this.service.markAllAsRead(userId);
+    return { message: 'All notifications marked as read' };
   }
 }

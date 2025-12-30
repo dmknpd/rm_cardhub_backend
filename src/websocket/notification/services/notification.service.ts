@@ -169,4 +169,12 @@ export class NotificationService {
   ): Promise<[Notification[], number]> {
     return this.repository.findAllByUserPaginated(userId, skip, take);
   }
+
+  public async markAsRead(id: number): Promise<void> {
+    await this.repository.markAsRead(id);
+  }
+
+  public async markAllAsRead(userId: number): Promise<void> {
+    await this.repository.markAllAsRead(userId);
+  }
 }

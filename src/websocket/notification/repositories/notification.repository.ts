@@ -26,4 +26,19 @@ export class NotificationRepository extends AbstractRepository<Notification> {
       { created_at: 'DESC' },
     );
   }
+
+  public async markAsRead(id: number): Promise<void> {
+    await this.update(id, {
+      isRead: true,
+    });
+  }
+
+  public async markAllAsRead(userId: number): Promise<void> {
+    await this.repository.update(
+      { user: { id: userId }, isRead: false },
+      {
+        isRead: true,
+      },
+    );
+  }
 }
