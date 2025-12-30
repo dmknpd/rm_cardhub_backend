@@ -34,64 +34,64 @@ export class NotificationService {
     chatId: number,
     messageId: number,
   ) {
-    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
-
-    if (socketIds.length === 0) return;
-
     const message = await this.messageService.getByIdWithSender(messageId);
-    const messageDto = transformToDto(MessageResponseDto, message);
+    const dto = transformToDto(MessageResponseDto, message);
 
-    this.appGateway.sendNotification<{
-      chatId: number;
-      message: MessageResponseDto;
-    }>(socketIds, 'newMessageNotification', { chatId, message: messageDto });
+    this.notify(userId, { chatId, message: dto }, 'newMessageNotification');
   }
 
   // --- Cards ---
   public async notifyCardAcquired(userId: number, cardId: number) {
+    await this.repository.create({
+      user: { id: userId },
+      payload: { cardId },
+      type: NotificationType.CARD_ACQUIRED,
+    });
+
     const card = await this.cardService.getById(cardId);
     const dto = transformToDto(CardResponseDto, card);
 
-    await this.createAndNotify(
-      userId,
-      dto,
-      NotificationType.CARD_ACQUIRED,
-      'cardAcquiredNotification',
-    );
+    this.notify(userId, dto, 'cardAcquiredNotification');
   }
-  // public async notifyCardAcquired(userId: number, cardId: number) {
-  //   const card = await this.cardService.getById(cardId);
-
-  //   this.notify(userId, card, CardResponseDto, 'cardAcquiredNotification');
-  // }
 
   public async notifyCardRemoved(userId: number, cardId: number) {
-    const card = await this.cardService.getById(cardId);
+    await this.repository.create({
+      user: { id: userId },
+      payload: { cardId },
+      type: NotificationType.CARD_REMOVED,
+    });
 
-    this.notify(userId, card, CardResponseDto, 'cardRemovedNotification');
+    const card = await this.cardService.getById(cardId);
+    const dto = transformToDto(CardResponseDto, card);
+
+    this.notify(userId, dto, 'cardRemovedNotification');
   }
 
   // --- Card Sets ---
   public async notifyCardSetCompleted(userId: number, cardSetId: number) {
-    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
+    await this.repository.create({
+      user: { id: userId },
+      payload: { cardSetId },
+      type: NotificationType.CARD_SET_COMPLETED,
+    });
 
-    this.notify(
-      userId,
-      cardSet,
-      CardSetResponseDto,
-      'cardSetCompletedNotification',
-    );
+    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
+    const dto = transformToDto(CardSetResponseDto, cardSet);
+
+    this.notify(userId, dto, 'cardSetCompletedNotification');
   }
 
   public async notifyCardSetBroken(userId: number, cardSetId: number) {
-    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
+    await this.repository.create({
+      user: { id: userId },
+      payload: { cardSetId },
+      type: NotificationType.CARD_SET_BROKEN,
+    });
 
-    this.notify(
-      userId,
-      cardSet,
-      CardSetResponseDto,
-      'cardSetBrokenNotification',
-    );
+    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
+    const dto = transformToDto(CardSetResponseDto, cardSet);
+
+    this.notify(userId, dto, 'cardSetBrokenNotification');
   }
 
   // --- Auctions ---
@@ -99,68 +99,63 @@ export class NotificationService {
     const auction = await this.auctionService.getByIdWithDetails(auctionId);
     const userId = auction.createdBy.id;
 
-    this.notify(
-      userId,
-      auction,
-      AuctionResponseDto,
-      'auctionEndedNotification',
-    );
+    const dto = transformToDto(AuctionResponseDto, auction);
+
+    await this.repository.create({
+      user: { id: userId },
+      payload: { auctionId },
+      type: NotificationType.AUCTION_ENDED,
+    });
+
+    this.notify(userId, dto, 'auctionEndedNotification');
   }
 
   public async notifyAuctionCanceledOwner(auctionId: number) {
     const auction = await this.auctionService.getByIdWithDetails(auctionId);
     const userId = auction.createdBy.id;
 
-    this.notify(
-      userId,
-      auction,
-      AuctionResponseDto,
-      'auctionCanceledNotification',
-    );
+    const dto = transformToDto(AuctionResponseDto, auction);
+
+    await this.repository.create({
+      user: { id: userId },
+      payload: { auctionId },
+      type: NotificationType.AUCTION_CANCELED,
+    });
+
+    this.notify(userId, dto, 'auctionCanceledNotification');
   }
 
   // --- Bids ---
   public async notifyBidOutbid(userId: number, auctionId: number) {
-    const auction = await this.auctionService.getByIdWithDetails(auctionId);
+    await this.repository.create({
+      user: { id: userId },
+      payload: { auctionId },
+      type: NotificationType.BID_OUTBID,
+    });
 
-    this.notify(userId, auction, AuctionResponseDto, 'bidOutbidNotification');
+    const auction = await this.auctionService.getByIdWithDetails(auctionId);
+    const dto = transformToDto(AuctionResponseDto, auction);
+
+    this.notify(userId, dto, 'bidOutbidNotification');
   }
 
   public async notifyBidRefund(userId: number, auctionId: number) {
-    const auction = await this.auctionService.getByIdWithDetails(auctionId);
-
-    this.notify(userId, auction, AuctionResponseDto, 'bidRefundNotification');
-  }
-
-  private notify<T, R>(
-    userId: number,
-    entity: T,
-    dtoClass: new () => R,
-    event: string,
-  ) {
-    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
-    if (socketIds.length === 0) return;
-
-    const dto = transformToDto(dtoClass, entity);
-
-    this.appGateway.sendNotification<R>(socketIds, event, dto);
-  }
-
-  private async createAndNotify(
-    userId: number,
-    payload: Record<string, string | number>,
-    type: NotificationType,
-    event: string,
-  ) {
     await this.repository.create({
       user: { id: userId },
-      type,
-      payload,
+      payload: { auctionId },
+      type: NotificationType.BID_REFUND,
     });
 
+    const auction = await this.auctionService.getByIdWithDetails(auctionId);
+    const dto = transformToDto(AuctionResponseDto, auction);
+
+    this.notify(userId, dto, 'bidRefundNotification');
+  }
+
+  private notify<T>(userId: number, dto: T, event: string) {
     const socketIds = this.userSessionService.getSocketIdsForUser(userId);
     if (socketIds.length === 0) return;
 
-    this.appGateway.sendNotification(socketIds, event, payload);
+    this.appGateway.sendNotification(socketIds, event, dto);
   }
 }

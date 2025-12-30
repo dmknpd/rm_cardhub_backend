@@ -8,9 +8,12 @@ import { ChatModule } from 'src/chat/chat.module';
 import { WebsocketModule } from '../websocket.module';
 import { AuctionModule } from 'src/auction/auction.module';
 import { NotificationRepository } from './repositories/notification.repository';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Notification } from 'src/database/entities/notifications/notification.entity';
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([Notification]),
     UserModule,
     AuthModule,
     CardModule,
