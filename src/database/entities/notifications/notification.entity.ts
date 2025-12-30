@@ -34,7 +34,7 @@ export class Notification {
   isRead: boolean;
 
   @CreateDateColumn({ type: 'timestamptz' })
-  createdAt: Date;
+  created_at: Date;
 
   // --- Relations ---
 
