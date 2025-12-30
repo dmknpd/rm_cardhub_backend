@@ -10,6 +10,7 @@ import { AuctionModule } from 'src/auction/auction.module';
 import { NotificationRepository } from './repositories/notification.repository';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Notification } from 'src/database/entities/notifications/notification.entity';
+import { NotificationController } from './controllers/notification.controller';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { Notification } from 'src/database/entities/notifications/notification.e
     WebsocketModule,
     AuctionModule,
   ],
+  controllers: [NotificationController],
   providers: [
     NotificationService,
     NotificationListenerService,

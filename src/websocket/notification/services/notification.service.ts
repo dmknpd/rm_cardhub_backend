@@ -14,7 +14,10 @@ import { MessageResponseDto } from 'src/chat/dto/message-response.dto';
 import { AuctionService } from 'src/auction/services/auction.service';
 import { AuctionResponseDto } from 'src/auction/dto/auction-response.dto';
 import { NotificationRepository } from '../repositories/notification.repository';
-import { NotificationType } from 'src/database/entities/notifications/notification.entity';
+import {
+  Notification,
+  NotificationType,
+} from 'src/database/entities/notifications/notification.entity';
 
 @Injectable()
 export class NotificationService {
@@ -157,5 +160,13 @@ export class NotificationService {
     if (socketIds.length === 0) return;
 
     this.appGateway.sendNotification(socketIds, event, dto);
+  }
+
+  public getAllByUserPaginated(
+    userId: number,
+    skip: number,
+    take: number,
+  ): Promise<[Notification[], number]> {
+    return this.repository.findAllByUserPaginated(userId, skip, take);
   }
 }

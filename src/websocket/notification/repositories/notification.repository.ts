@@ -13,4 +13,17 @@ export class NotificationRepository extends AbstractRepository<Notification> {
   ) {
     super(repository);
   }
+
+  public async findAllByUserPaginated(
+    userId: number,
+    skip: number,
+    take: number,
+  ): Promise<[Notification[], number]> {
+    return this.findAllAndCountWithFilterAndOrder(
+      skip,
+      take,
+      { user: { id: userId } },
+      { created_at: 'DESC' },
+    );
+  }
 }
