@@ -1,9 +1,6 @@
 import { Injectable } from '@nestjs/common';
-
 import { UserSessionService } from '../../services/users-session.service';
-
 import { CardResponseDto } from 'src/card/dto/card/card-response.dto';
-
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CardSetResponseDto } from 'src/card/dto/card-set/card-set-response.dto';
 import { CardService } from 'src/card/services/card.service';
