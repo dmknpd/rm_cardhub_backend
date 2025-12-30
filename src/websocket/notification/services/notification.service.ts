@@ -13,10 +13,13 @@ import { AppGateway } from 'src/websocket/gateway/app.gateway';
 import { MessageResponseDto } from 'src/chat/dto/message-response.dto';
 import { AuctionService } from 'src/auction/services/auction.service';
 import { AuctionResponseDto } from 'src/auction/dto/auction-response.dto';
+import { NotificationRepository } from '../repositories/notification.repository';
+import { NotificationType } from 'src/database/entities/notifications/notification.entity';
 
 @Injectable()
 export class NotificationService {
   constructor(
+    private readonly repository: NotificationRepository,
     private readonly userSessionService: UserSessionService,
     private readonly appGateway: AppGateway,
     private readonly cardService: CardService,
@@ -47,9 +50,20 @@ export class NotificationService {
   // --- Cards ---
   public async notifyCardAcquired(userId: number, cardId: number) {
     const card = await this.cardService.getById(cardId);
+    const dto = transformToDto(CardResponseDto, card);
 
-    this.notify(userId, card, CardResponseDto, 'cardAcquiredNotification');
+    await this.createAndNotify(
+      userId,
+      dto,
+      NotificationType.CARD_ACQUIRED,
+      'cardAcquiredNotification',
+    );
   }
+  // public async notifyCardAcquired(userId: number, cardId: number) {
+  //   const card = await this.cardService.getById(cardId);
+
+  //   this.notify(userId, card, CardResponseDto, 'cardAcquiredNotification');
+  // }
 
   public async notifyCardRemoved(userId: number, cardId: number) {
     const card = await this.cardService.getById(cardId);
@@ -130,5 +144,23 @@ export class NotificationService {
     const dto = transformToDto(dtoClass, entity);
 
     this.appGateway.sendNotification<R>(socketIds, event, dto);
+  }
+
+  private async createAndNotify(
+    userId: number,
+    payload: Record<string, string | number>,
+    type: NotificationType,
+    event: string,
+  ) {
+    await this.repository.create({
+      user: { id: userId },
+      type,
+      payload,
+    });
+
+    const socketIds = this.userSessionService.getSocketIdsForUser(userId);
+    if (socketIds.length === 0) return;
+
+    this.appGateway.sendNotification(socketIds, event, payload);
   }
 }
