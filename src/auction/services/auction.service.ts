@@ -73,7 +73,6 @@ export class AuctionService extends AbstractService<
       'userCard',
       'userCard.card',
       'createdBy',
-      'bids',
     ]);
   }
 
@@ -190,6 +189,76 @@ export class AuctionService extends AbstractService<
 
       return auction;
     });
+  }
+
+  public async cancelAuction(
+    auctionId: number,
+    userId: number,
+    isAdmin = false,
+  ): Promise<Auction | null> {
+    return this.repository.manager.transaction(async (manager) => {
+      const auction = await this.getAndLockActiveAuctionWithManager(
+        manager,
+        auctionId,
+      );
+
+      if (!auction || !auction.active) return null;
+
+      if (!isAdmin && auction.createdBy.id !== userId) {
+        throw new BadRequestException(
+          'You are not allowed to cancel this auction.',
+        );
+      }
+
+      const highestBid =
+        await this.bidRepository.findHighestBidAndUserWithManager(
+          manager,
+          auctionId,
+        );
+
+      if (highestBid) {
+        if (!isAdmin) {
+          throw new BadRequestException(
+            'Cannot cancel auction: bids have already been placed.',
+          );
+        }
+
+        await this.transactionService.createAuctionRefundTransactionWithManager(
+          manager,
+          highestBid.amount,
+          highestBid.user.id,
+          auctionId,
+        );
+      }
+
+      auction.active = false;
+      auction.canceled = true;
+      auction.end_time = new Date();
+
+      await manager.save(auction);
+
+      if (highestBid?.user) {
+        const highestBidUserId = highestBid.user.id;
+
+        setImmediate(() => {
+          this.auctionEmitter.emitBidRefundEvent(auctionId, highestBidUserId);
+        });
+      }
+
+      setImmediate(() => {
+        this.auctionEmitter.emitAuctionCancelEvent(auctionId);
+      });
+
+      console.log(
+        `Auction ${auctionId} canceled. Card ${auction.userCard.card.name} remains with user ${auction.createdBy.id}`,
+      );
+
+      return auction;
+    });
+  }
+
+  public getPriceHistoryByCard(cardId: number) {
+    return this.repository.findAuctionPriceHistory(cardId);
   }
 
   // --- Schedule ---

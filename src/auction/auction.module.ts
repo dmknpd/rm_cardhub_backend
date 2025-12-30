@@ -30,6 +30,6 @@ import { AuctionListenerService } from './events/auction-listener.service';
     AuctionEmitterService,
     AuctionListenerService,
   ],
-  exports: [],
+  exports: [AuctionService],
 })
 export class AuctionModule {}

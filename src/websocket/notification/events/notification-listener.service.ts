@@ -10,6 +10,12 @@ import {
 } from 'src/card/events/card-emitter.service';
 import { NotificationService } from '../services/notification.service';
 import { NEW_MESSAGE_EVENT } from 'src/websocket/events/gateway-emitter.service';
+import {
+  AUCTION_CANCEL_EVENT,
+  AUCTION_END_EVENT,
+  BID_OUTBID_EVENT,
+  BID_REFUND_EVENT,
+} from 'src/auction/events/auction-emitter.service';
 
 @Injectable()
 export class NotificationListenerService {
@@ -144,6 +150,76 @@ export class NotificationListenerService {
     } catch (error) {
       this.logger.error(
         `Failed to send card set broken notification for user ${userId}, set ${cardSetId}`,
+        error,
+      );
+    }
+  }
+
+  // --- Auctions ---
+  @OnEvent(AUCTION_END_EVENT)
+  public async handleAuctionEnd(auctionId: number) {
+    try {
+      await this.notificationService.notifyAuctionEndedOwner(auctionId);
+
+      this.logger.log(
+        `Sent auction ended notification to owner for auction ${auctionId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send auction ended notification for auction ${auctionId}`,
+        error,
+      );
+    }
+  }
+
+  @OnEvent(AUCTION_CANCEL_EVENT)
+  public async handleAuctionCancel(auctionId: number) {
+    try {
+      await this.notificationService.notifyAuctionCanceledOwner(auctionId);
+
+      this.logger.log(
+        `Sent auction canceled notification to owner for auction ${auctionId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send auction canceled notification for auction ${auctionId}`,
+        error,
+      );
+    }
+  }
+
+  // --- Bids ---
+  @OnEvent(BID_OUTBID_EVENT)
+  public async handleBidOutbid(payload: { auctionId: number; userId: number }) {
+    const { auctionId, userId } = payload;
+
+    try {
+      await this.notificationService.notifyBidOutbid(userId, auctionId);
+
+      this.logger.log(
+        `Sent bid outbid notification to user ${userId} for auction "${auctionId}"`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send bid outbid notification for user ${userId}, auction "${auctionId}"`,
+        error,
+      );
+    }
+  }
+
+  @OnEvent(BID_REFUND_EVENT)
+  public async handleBidRefund(payload: { auctionId: number; userId: number }) {
+    const { auctionId, userId } = payload;
+
+    try {
+      await this.notificationService.notifyBidRefund(userId, auctionId);
+
+      this.logger.log(
+        `Sent bid refund notification to user ${userId} for auction "${auctionId}"`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send bid refund notification for user ${userId}, auction "${auctionId}"`,
         error,
       );
     }

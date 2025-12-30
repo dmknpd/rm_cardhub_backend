@@ -27,6 +27,9 @@ export class AuctionResponseDto {
   active: boolean;
 
   @Expose()
+  canceled: boolean;
+
+  @Expose()
   end_time: Date;
 
   @Expose()

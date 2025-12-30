@@ -98,11 +98,13 @@ export class AuctionRepository extends AbstractRepository<Auction> {
     }
 
     /* ---------- SORT ---------- */
+    query.addOrderBy('auction.active', 'DESC');
+
     if (sort) {
       const column = this.resolveColumn(sort);
-      query.orderBy(column, order);
+      query.addOrderBy(column, order);
     } else {
-      query.orderBy('auction.end_time', 'DESC');
+      query.addOrderBy('auction.end_time', 'DESC');
     }
 
     return query.getManyAndCount();
@@ -111,6 +113,7 @@ export class AuctionRepository extends AbstractRepository<Auction> {
   private resolveColumn(field: string): string {
     const auctionFields: Array<keyof Auction> = [
       'active',
+      'canceled',
       'end_time',
       'created_at',
     ];
@@ -139,5 +142,29 @@ export class AuctionRepository extends AbstractRepository<Auction> {
       .orderBy('RANDOM()')
       .limit(limit)
       .getMany();
+  }
+
+  async findAuctionPriceHistory(
+    cardId: number,
+  ): Promise<{ date: Date; price: number }[]> {
+    const auctions = await this.repository
+      .createQueryBuilder('auction')
+      .innerJoin('auction.userCard', 'userCard')
+      .innerJoin('auction.bids', 'bid')
+      .where('userCard.card_id = :cardId', { cardId })
+      .andWhere('auction.active = false')
+      .andWhere('auction.canceled = false')
+      .select(['auction.end_time', 'MAX(bid.amount) AS max_bid_amount'])
+      .groupBy('auction.id, auction.end_time')
+      .orderBy('auction.end_time', 'ASC')
+      .getRawMany<{
+        auction_end_time: Date;
+        max_bid_amount: string | number;
+      }>();
+
+    return auctions.map((auction) => ({
+      date: auction.auction_end_time,
+      price: Number(auction.max_bid_amount),
+    }));
   }
 }
