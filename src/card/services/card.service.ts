@@ -52,6 +52,10 @@ export class CardService extends AbstractService<Card, CardRepository> {
     return this.repository.findRandomCards(limit);
   }
 
+  public async getNewestCards(limit: number): Promise<Card[]> {
+    return this.repository.findNewestCards(limit);
+  }
+
   //Tracked
   public async addTrackedCard(cardId: number, userId: number): Promise<void> {
     await this.getById(cardId);

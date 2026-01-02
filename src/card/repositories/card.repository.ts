@@ -32,6 +32,14 @@ export class CardRepository extends AbstractRepository<Card> {
       .getMany();
   }
 
+  public async findNewestCards(limit: number): Promise<Card[]> {
+    return this.repository
+      .createQueryBuilder('card')
+      .orderBy('card.created_at', 'DESC')
+      .limit(limit)
+      .getMany();
+  }
+
   public async isCardTrackedByUser(
     cardId: number,
     userId: number,

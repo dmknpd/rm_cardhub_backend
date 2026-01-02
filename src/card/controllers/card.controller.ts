@@ -50,6 +50,16 @@ export class CardController extends AbstractController<
     };
   }
 
+  @Get('newest')
+  public async getNewestCards(): Promise<SuccessResponse<CardResponseDto>> {
+    const cards = await this.service.getNewestCards(5);
+
+    return {
+      message: `Newest Cards fetched successfully`,
+      data: transformToDto(this.responseDtoClass, cards),
+    };
+  }
+
   @UseGuards(JwtAuthGuard)
   @Patch(':id/tracked')
   public async addToTracked(
