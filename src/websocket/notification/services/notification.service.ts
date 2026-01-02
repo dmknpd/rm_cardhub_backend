@@ -42,26 +42,30 @@ export class NotificationService {
 
   // --- Cards ---
   public async notifyCardAcquired(userId: number, cardId: number) {
+    const card = await this.cardService.getById(cardId);
+
     await this.repository.create({
       user: { id: userId },
-      payload: { cardId },
+      referenceId: cardId,
+      name: card.name,
       type: NotificationType.CARD_ACQUIRED,
     });
 
-    const card = await this.cardService.getById(cardId);
     const dto = transformToDto(CardResponseDto, card);
 
     this.notify(userId, dto, 'cardAcquiredNotification');
   }
 
   public async notifyCardRemoved(userId: number, cardId: number) {
+    const card = await this.cardService.getById(cardId);
+
     await this.repository.create({
       user: { id: userId },
-      payload: { cardId },
+      referenceId: cardId,
+      name: card.name,
       type: NotificationType.CARD_REMOVED,
     });
 
-    const card = await this.cardService.getById(cardId);
     const dto = transformToDto(CardResponseDto, card);
 
     this.notify(userId, dto, 'cardRemovedNotification');
@@ -69,32 +73,63 @@ export class NotificationService {
 
   // --- Card Sets ---
   public async notifyCardSetCompleted(userId: number, cardSetId: number) {
+    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
+
     await this.repository.create({
       user: { id: userId },
-      payload: { cardSetId },
+      referenceId: cardSetId,
+      name: cardSet.name,
       type: NotificationType.CARD_SET_COMPLETED,
     });
 
-    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
     const dto = transformToDto(CardSetResponseDto, cardSet);
 
     this.notify(userId, dto, 'cardSetCompletedNotification');
   }
 
   public async notifyCardSetBroken(userId: number, cardSetId: number) {
+    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
+
     await this.repository.create({
       user: { id: userId },
-      payload: { cardSetId },
+      referenceId: cardSetId,
+      name: cardSet.name,
       type: NotificationType.CARD_SET_BROKEN,
     });
 
-    const cardSet = await this.cardSetService.getCardSetWithCards(cardSetId);
     const dto = transformToDto(CardSetResponseDto, cardSet);
 
     this.notify(userId, dto, 'cardSetBrokenNotification');
   }
 
   // --- Auctions ---
+  public async notifyAuctionStart(auctionId: number) {
+    const auction = await this.auctionService.getById(auctionId, [
+      'createdBy',
+      'userCard.card',
+      'userCard.card.trackedByUsers',
+    ]);
+    const users = auction.userCard.card.trackedByUsers.filter(
+      (user) => user.id !== auction.createdBy.id,
+    );
+
+    if (!users || users.length === 0) return;
+
+    const dto = transformToDto(AuctionResponseDto, auction);
+
+    await Promise.all(
+      users.map(async (user) => {
+        await this.repository.create({
+          user: { id: user.id },
+          referenceId: auctionId,
+          name: auction.userCard.card.name,
+          type: NotificationType.AUCTION_STARTED,
+        });
+        this.notify(user.id, dto, 'auctionStartedNotification');
+      }),
+    );
+  }
+
   public async notifyAuctionEndedOwner(auctionId: number) {
     const auction = await this.auctionService.getByIdWithDetails(auctionId);
     const userId = auction.createdBy.id;
@@ -103,7 +138,8 @@ export class NotificationService {
 
     await this.repository.create({
       user: { id: userId },
-      payload: { auctionId },
+      referenceId: auctionId,
+      name: auction.userCard.card.name,
       type: NotificationType.AUCTION_ENDED,
     });
 
@@ -118,7 +154,8 @@ export class NotificationService {
 
     await this.repository.create({
       user: { id: userId },
-      payload: { auctionId },
+      referenceId: auctionId,
+      name: auction.userCard.card.name,
       type: NotificationType.AUCTION_CANCELED,
     });
 
@@ -127,26 +164,30 @@ export class NotificationService {
 
   // --- Bids ---
   public async notifyBidOutbid(userId: number, auctionId: number) {
+    const auction = await this.auctionService.getByIdWithDetails(auctionId);
+
     await this.repository.create({
       user: { id: userId },
-      payload: { auctionId },
+      referenceId: auctionId,
+      name: auction.userCard.card.name,
       type: NotificationType.BID_OUTBID,
     });
 
-    const auction = await this.auctionService.getByIdWithDetails(auctionId);
     const dto = transformToDto(AuctionResponseDto, auction);
 
     this.notify(userId, dto, 'bidOutbidNotification');
   }
 
   public async notifyBidRefund(userId: number, auctionId: number) {
+    const auction = await this.auctionService.getByIdWithDetails(auctionId);
+
     await this.repository.create({
       user: { id: userId },
-      payload: { auctionId },
+      referenceId: auctionId,
+      name: auction.userCard.card.name,
       type: NotificationType.BID_REFUND,
     });
 
-    const auction = await this.auctionService.getByIdWithDetails(auctionId);
     const dto = transformToDto(AuctionResponseDto, auction);
 
     this.notify(userId, dto, 'bidRefundNotification');
