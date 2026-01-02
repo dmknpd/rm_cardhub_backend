@@ -13,6 +13,7 @@ export enum NotificationType {
   CARD_REMOVED = 'cardRemoved',
   CARD_SET_COMPLETED = 'cardSetCompleted',
   CARD_SET_BROKEN = 'cardSetBroken',
+  AUCTION_STARTED = 'auctionStarted',
   AUCTION_ENDED = 'auctionEnded',
   AUCTION_CANCELED = 'auctionCanceled',
   BID_OUTBID = 'bidOutbid',
@@ -27,8 +28,11 @@ export class Notification {
   @Column({ type: 'enum', enum: NotificationType })
   type: NotificationType;
 
-  @Column({ type: 'jsonb', nullable: true })
-  payload: Record<string, string | number>;
+  @Column({ type: 'integer', nullable: false })
+  referenceId: number;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  name: string;
 
   @Column({ type: 'boolean', default: false })
   isRead: boolean;

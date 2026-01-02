@@ -7,7 +7,10 @@ export class NotificationResponseDto {
   id: number;
 
   @Expose()
-  payload: Record<string, string | number>;
+  referenceId: number;
+
+  @Expose()
+  name?: string;
 
   @Expose()
   type: NotificationType;
