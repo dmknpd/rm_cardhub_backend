@@ -31,4 +31,36 @@ export class CardRepository extends AbstractRepository<Card> {
       .limit(limit)
       .getMany();
   }
+
+  public async isCardTrackedByUser(
+    cardId: number,
+    userId: number,
+  ): Promise<boolean> {
+    const count = await this.repository
+      .createQueryBuilder('card')
+      .innerJoin('card.trackedByUsers', 'user', 'user.id = :userId', { userId })
+      .where('card.id = :cardId', { cardId })
+      .getCount();
+
+    return count > 0;
+  }
+
+  public async addTrackedUser(cardId: number, userId: number): Promise<void> {
+    await this.repository
+      .createQueryBuilder()
+      .relation(Card, 'trackedByUsers')
+      .of(cardId)
+      .add(userId);
+  }
+
+  public async removeTrackedUser(
+    cardId: number,
+    userId: number,
+  ): Promise<void> {
+    await this.repository
+      .createQueryBuilder()
+      .relation(Card, 'trackedByUsers')
+      .of(cardId)
+      .remove(userId);
+  }
 }

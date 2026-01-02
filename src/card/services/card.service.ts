@@ -35,12 +35,37 @@ export class CardService extends AbstractService<Card, CardRepository> {
     return cards;
   }
 
-  public async getByIdWithDetails(id: number): Promise<Card> {
-    return super.getByIdWithDetails(id, ['location', 'episodes']);
+  public async getByIdWithDetailsAndTrack(
+    id: number,
+    userId: number,
+  ): Promise<Card & { isTracked: boolean }> {
+    const card = await super.getByIdWithDetails(id, ['location', 'episodes']);
+
+    const isTracked = await this.repository.isCardTrackedByUser(id, userId);
+
+    const cardWithTracked = { ...card, isTracked };
+
+    return cardWithTracked;
   }
 
   public async getRandomCards(limit: number): Promise<Card[]> {
     return this.repository.findRandomCards(limit);
+  }
+
+  //Tracked
+  public async addTrackedCard(cardId: number, userId: number): Promise<void> {
+    await this.getById(cardId);
+
+    await this.repository.addTrackedUser(cardId, userId);
+  }
+
+  public async removeTrackedCard(
+    cardId: number,
+    userId: number,
+  ): Promise<void> {
+    await this.getById(cardId);
+
+    await this.repository.removeTrackedUser(cardId, userId);
   }
 
   //Location

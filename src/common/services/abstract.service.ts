@@ -26,6 +26,10 @@ export abstract class AbstractService<
     return this.repository.create(data);
   }
 
+  public async save(entity: T): Promise<T> {
+    return this.repository.save(entity);
+  }
+
   // --- GET ---
   public async getAll(
     where?: FindOptionsWhere<T>,
