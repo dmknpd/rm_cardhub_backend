@@ -67,6 +67,14 @@ export class User {
   @OneToMany(() => Card, (card) => card.createdBy)
   createdCards: Card[];
 
+  @ManyToMany(() => Card, (card) => card.trackedByUsers)
+  @JoinTable({
+    name: 'users_tracked_cards',
+    joinColumn: { name: 'user_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'card_id', referencedColumnName: 'id' },
+  })
+  trackedCards: Card[];
+
   //Auction
   @OneToMany(() => Auction, (auction) => auction.createdBy)
   auctions: Auction[];
