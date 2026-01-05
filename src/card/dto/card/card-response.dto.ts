@@ -51,3 +51,8 @@ export class CardWithCollectedDto extends CardResponseDto {
   @Expose()
   isCollected: boolean;
 }
+
+export class CardWithTrackedDto extends CardResponseDto {
+  @Expose()
+  isTracked: boolean;
+}

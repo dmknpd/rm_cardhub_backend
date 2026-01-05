@@ -13,6 +13,7 @@ import { NEW_MESSAGE_EVENT } from 'src/websocket/events/gateway-emitter.service'
 import {
   AUCTION_CANCEL_EVENT,
   AUCTION_END_EVENT,
+  AUCTION_START_EVENT,
   BID_OUTBID_EVENT,
   BID_REFUND_EVENT,
 } from 'src/auction/events/auction-emitter.service';
@@ -156,6 +157,22 @@ export class NotificationListenerService {
   }
 
   // --- Auctions ---
+  @OnEvent(AUCTION_START_EVENT)
+  public async handleAuctionStart(auctionId: number) {
+    try {
+      await this.notificationService.notifyAuctionStart(auctionId);
+
+      this.logger.log(
+        `Sent auction start notification to users for auction ${auctionId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send auction start notification for auction ${auctionId}`,
+        error,
+      );
+    }
+  }
+
   @OnEvent(AUCTION_END_EVENT)
   public async handleAuctionEnd(auctionId: number) {
     try {

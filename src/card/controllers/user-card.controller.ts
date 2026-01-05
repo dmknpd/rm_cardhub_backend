@@ -24,6 +24,7 @@ import { UserService } from 'src/user/services/user.service';
 import { UserResponseDto } from 'src/user/dto/user-response.dto';
 import { Card } from 'src/database/entities/cards/card.entity';
 import { UserCard } from 'src/database/entities/users/user_card.entity';
+import { UserCardsStats } from '../types/user-card-stats.type';
 
 @Controller('users/:userId/cards')
 export class UserCardController {
@@ -31,6 +32,19 @@ export class UserCardController {
     private readonly userCardService: UserCardService,
     private readonly userService: UserService,
   ) {}
+
+  @UseGuards(JwtAuthGuard)
+  @Get('stats')
+  public async getUserCardsStats(
+    @Param('userId') userId: number,
+  ): Promise<SuccessResponse<UserCardsStats>> {
+    const userCardStats = await this.userCardService.getUserCardsStats(userId);
+
+    return {
+      message: `User Card stats fetched successfully`,
+      data: userCardStats,
+    };
+  }
 
   @UseGuards(JwtAuthGuard, AdminGuard)
   @Post(':cardId')

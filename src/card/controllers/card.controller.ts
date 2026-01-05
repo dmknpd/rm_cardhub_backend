@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -11,7 +12,10 @@ import {
 import { CardService } from '../services/card.service';
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { SuccessResponse } from 'src/common/types/success-response';
-import { CardResponseDto } from '../dto/card/card-response.dto';
+import {
+  CardResponseDto,
+  CardWithTrackedDto,
+} from '../dto/card/card-response.dto';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
 import {
@@ -36,13 +40,66 @@ export class CardController extends AbstractController<
     super(cardService, CardResponseDto, 'Card');
   }
 
-  @Get('/random')
+  @Get('random')
   public async getRandomCards(): Promise<SuccessResponse<CardResponseDto>> {
     const cards = await this.service.getRandomCards(5);
 
     return {
       message: `Random Cards fetched successfully`,
       data: transformToDto(this.responseDtoClass, cards),
+    };
+  }
+
+  @Get('newest')
+  public async getNewestCards(): Promise<SuccessResponse<CardResponseDto>> {
+    const cards = await this.service.getNewestCards(5);
+
+    return {
+      message: `Newest Cards fetched successfully`,
+      data: transformToDto(this.responseDtoClass, cards),
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch(':id/tracked')
+  public async addToTracked(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse> {
+    await this.service.addTrackedCard(id, currentUser.userId);
+
+    return {
+      message: 'Card added to tracked successfully',
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete(':id/tracked')
+  public async removeFromTracked(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse> {
+    await this.service.removeTrackedCard(id, currentUser.userId);
+
+    return {
+      message: 'Card removed from tracked successfully',
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':id')
+  public async getByIdWithDetails(
+    @Param('id') id: number,
+    @CurrentUser() currentUser: DecodedTokenData,
+  ): Promise<SuccessResponse<CardWithTrackedDto>> {
+    const card = await this.service.getByIdWithDetailsAndTrack(
+      id,
+      currentUser.userId,
+    );
+
+    return {
+      message: `${this.entityName} fetched successfully`,
+      data: transformToDto(CardWithTrackedDto, card, currentUser.role),
     };
   }
 

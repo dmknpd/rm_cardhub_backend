@@ -84,6 +84,9 @@ export class Card {
   @JoinColumn({ name: 'created_by' })
   createdBy: User;
 
+  @ManyToMany(() => User, (user) => user.trackedCards)
+  trackedByUsers: User[];
+
   //CardSet
   @ManyToMany(() => CardSet, (cardSet) => cardSet.cards)
   cardSets: CardSet[];

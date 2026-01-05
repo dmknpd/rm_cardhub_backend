@@ -47,6 +47,10 @@ export class AuctionService extends AbstractService<
       end_time: endTime,
     });
 
+    setImmediate(() => {
+      this.auctionEmitter.emitAuctionStartEvent(auction.id);
+    });
+
     return auction;
   }
 

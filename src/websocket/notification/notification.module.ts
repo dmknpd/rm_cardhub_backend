@@ -7,9 +7,14 @@ import { NotificationListenerService } from './events/notification-listener.serv
 import { ChatModule } from 'src/chat/chat.module';
 import { WebsocketModule } from '../websocket.module';
 import { AuctionModule } from 'src/auction/auction.module';
+import { NotificationRepository } from './repositories/notification.repository';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Notification } from 'src/database/entities/notifications/notification.entity';
+import { NotificationController } from './controllers/notification.controller';
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([Notification]),
     UserModule,
     AuthModule,
     CardModule,
@@ -17,7 +22,12 @@ import { AuctionModule } from 'src/auction/auction.module';
     WebsocketModule,
     AuctionModule,
   ],
-  providers: [NotificationService, NotificationListenerService],
+  controllers: [NotificationController],
+  providers: [
+    NotificationService,
+    NotificationListenerService,
+    NotificationRepository,
+  ],
   exports: [NotificationService],
 })
 export class NotificationModule {}
