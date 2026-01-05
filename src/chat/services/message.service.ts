@@ -83,4 +83,18 @@ export class MessageService extends AbstractService<
       lastSeenMessageId,
     );
   }
+
+  public async getChatMessagesWithSearch(
+    chatId: number,
+    skip: number,
+    take: number,
+    search: string,
+  ): Promise<[Message[], number]> {
+    return this.repository.findChatMessagesWithSearch(
+      chatId,
+      search,
+      skip,
+      take,
+    );
+  }
 }

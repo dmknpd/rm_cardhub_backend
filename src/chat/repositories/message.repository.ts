@@ -46,4 +46,21 @@ export class MessageRepository extends AbstractRepository<Message> {
       .andWhere('isRead = false')
       .execute();
   }
+
+  public async findChatMessagesWithSearch(
+    chatId: number,
+    search: string,
+    skip: number,
+    take: number,
+  ): Promise<[Message[], number]> {
+    return this.repository
+      .createQueryBuilder('message')
+      .innerJoin('message.chat', 'chat', 'chat.id = :chatId', { chatId })
+      .leftJoinAndSelect('message.sender', 'sender')
+      .where('message.content ILIKE :search', { search: `%${search}%` })
+      .orderBy('message.created_at', 'DESC')
+      .skip(skip)
+      .take(take)
+      .getManyAndCount();
+  }
 }
