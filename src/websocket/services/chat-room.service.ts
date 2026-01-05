@@ -173,6 +173,18 @@ export class ChatRoomService {
     await this.messageService.deleteUserMessage(messageId, userId);
   }
 
+  public async processReadMessages(
+    chatId: number,
+    userId: number,
+    lastSeenMessageId: number,
+  ) {
+    await this.messageService.markMessagesAsReadUntil(
+      chatId,
+      userId,
+      lastSeenMessageId,
+    );
+  }
+
   // --- Utils ---
   private convertToMessageResponse(messages: Message[]): MessageResponseDto[];
   private convertToMessageResponse(message: Message): MessageResponseDto;

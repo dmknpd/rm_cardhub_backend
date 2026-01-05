@@ -28,6 +28,7 @@ import {
   CreateMessageDto,
   DeleteMessageDto,
   LoadMoreMessagesDto,
+  ReadMessagesDto,
   UpdateMessageDto,
 } from 'src/chat/dto/message.dto';
 import { GatewayEmitterService } from '../events/gateway-emitter.service';
@@ -235,6 +236,33 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to delete message';
+      throw new WsException(message);
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('readMessages')
+  public async handleReadMessages(
+    @MessageBody() data: ReadMessagesDto,
+    @WsCurrentUser('userId') userId: number,
+  ) {
+    const { chatId, lastSeenMessageId } = data;
+
+    try {
+      await this.chatRoomService.processReadMessages(
+        chatId,
+        userId,
+        lastSeenMessageId,
+      );
+
+      this.server.to(`chat_${chatId}`).emit('messagesRead', {
+        chatId,
+        userId,
+        lastSeenMessageId,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to read message';
       throw new WsException(message);
     }
   }
