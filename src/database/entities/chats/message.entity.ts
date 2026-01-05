@@ -17,6 +17,9 @@ export class Message {
   @Column({ type: 'text' })
   content: string;
 
+  @Column({ type: 'boolean', default: false })
+  isRead: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
