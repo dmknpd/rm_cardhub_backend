@@ -71,4 +71,16 @@ export class MessageService extends AbstractService<
 
     await this.deleteById(messageId);
   }
+
+  public async markMessagesAsReadUntil(
+    chatId: number,
+    userId: number,
+    lastSeenMessageId: number,
+  ) {
+    await this.repository.markMessagesAsReadUntil(
+      chatId,
+      userId,
+      lastSeenMessageId,
+    );
+  }
 }

@@ -28,4 +28,22 @@ export class MessageRepository extends AbstractRepository<Message> {
       .take(take)
       .getManyAndCount();
   }
+
+  public async markMessagesAsReadUntil(
+    chatId: number,
+    userId: number,
+    lastSeenMessageId: number,
+  ) {
+    await this.repository
+      .createQueryBuilder()
+      .update(Message)
+      .set({
+        isRead: true,
+      })
+      .where('chat_id = :chatId', { chatId })
+      .andWhere('id <= :lastSeenMessageId', { lastSeenMessageId })
+      .andWhere('sender_id != :userId', { userId })
+      .andWhere('isRead = false')
+      .execute();
+  }
 }
