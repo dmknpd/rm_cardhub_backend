@@ -6,6 +6,7 @@ import {
   HttpCode,
   Ip,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -31,31 +32,16 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  public async register(
-    @Body() dto: RegisterDto,
-    @Res({ passthrough: true }) res: Response,
-    @Headers('user-agent') userAgent?: string,
-    @Ip() ip?: string,
-  ): Promise<SuccessResponse<AccessTokenData>> {
-    const device = this.getDeviceInfo(userAgent);
+  public async register(@Body() dto: RegisterDto): Promise<SuccessResponse> {
+    await this.authService.register(dto.login, dto.email, dto.password);
 
-    const { accessToken, refreshToken, refreshExpiresIn } =
-      await this.authService.register(
-        dto.login,
-        dto.email,
-        dto.password,
-        device,
-        ip,
-      );
+    return { message: 'User registered successfully' };
+  }
 
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-      maxAge: refreshExpiresIn,
-    });
-
-    return { message: 'User registered successfully', data: { accessToken } };
+  @Get('confirm')
+  async confirmEmail(@Query('token') token: string) {
+    await this.authService.confirmEmail(token);
+    return { message: 'Email successfully confirmed' };
   }
 
   @Post('login')

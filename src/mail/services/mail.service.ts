@@ -1,19 +1,18 @@
 import { MailerService } from '@nestjs-modules/mailer';
 import { Injectable } from '@nestjs/common';
 import { User } from 'src/database/entities/users/user.entity';
-import { UserEmailTokenService } from './user-email-token.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class MailService {
   constructor(
     private mailerService: MailerService,
-    private userEmailTokenService: UserEmailTokenService,
+    private configService: ConfigService,
   ) {}
 
-  public async sendVerificationEmail(user: User) {
-    const { token } = await this.userEmailTokenService.createToken(user.id);
-
-    const url = `http://localhost:3000/auth/confirm?token=${token}`;
+  public async sendVerificationEmail(user: User, token: string) {
+    const serverUrl = this.configService.getOrThrow<string>('SERVER_URL');
+    const url = `${serverUrl}/auth/confirm?token=${token}`;
 
     const subject = 'Confirm Registration';
     const content = `Please confirm your email address by clicking <a href="${url}">this link</a>.`;

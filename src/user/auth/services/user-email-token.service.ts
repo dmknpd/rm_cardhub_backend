@@ -4,7 +4,6 @@ import { AbstractService } from 'src/common/services/abstract.service';
 import { UserEmailToken } from 'src/database/entities/users/user_email_token.entity';
 import { UserEmailTokenRepository } from '../repositories/user-email-token.repository';
 import { nanoid } from 'nanoid';
-import { UserService } from 'src/user/services/user.service';
 import { EntityManager } from 'typeorm';
 
 @Injectable()
@@ -12,14 +11,11 @@ export class UserEmailTokenService extends AbstractService<
   UserEmailToken,
   UserEmailTokenRepository
 > {
-  constructor(
-    private userService: UserService,
-    userEmailTokenRepository: UserEmailTokenRepository,
-  ) {
+  constructor(userEmailTokenRepository: UserEmailTokenRepository) {
     super(userEmailTokenRepository, 'User Email Token');
   }
 
-  public async createToken(userId: number) {
+  public async createConfirmationToken(userId: number) {
     await this.deleteUserToken(userId);
 
     const token = nanoid(32);

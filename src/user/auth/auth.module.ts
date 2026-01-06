@@ -14,10 +14,15 @@ import { UserModule } from '../user.module';
 import { WsAuthService } from './services/ws-auth.service';
 import { WsJwtGuard } from './guards/ws-auth.guard';
 import { GoogleStrategy } from './strategies/google.strategy';
+import { MailModule } from 'src/mail/mail.module';
+import { UserEmailTokenRepository } from './repositories/user-email-token.repository';
+import { UserEmailTokenService } from './services/user-email-token.service';
+import { UserEmailToken } from 'src/database/entities/users/user_email_token.entity';
 
 @Module({
   imports: [
     UserModule,
+    MailModule,
     PassportModule,
     JwtModule.registerAsync({
       useFactory: (config: ConfigService) => ({
@@ -28,13 +33,15 @@ import { GoogleStrategy } from './strategies/google.strategy';
       }),
       inject: [ConfigService],
     }),
-    TypeOrmModule.forFeature([UserRefreshToken]),
+    TypeOrmModule.forFeature([UserRefreshToken, UserEmailToken]),
   ],
   controllers: [AuthController],
   providers: [
     AuthService,
     TokenService,
     TokenRepository,
+    UserEmailTokenService,
+    UserEmailTokenRepository,
     JwtStrategy,
     WsAuthService,
     WsJwtGuard,

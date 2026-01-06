@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 
 import { User } from 'src/database/entities/users/user.entity';
 import { AbstractRepository } from 'src/common/repositories/abstract.repository';
@@ -29,5 +29,14 @@ export class UserRepository extends AbstractRepository<User> {
     const result = await this.update(userId, { rating });
 
     return result;
+  }
+
+  public async markEmailAsConfirmedWithManager(
+    manager: EntityManager,
+    userId: number,
+  ): Promise<void> {
+    await manager
+      .getRepository(User)
+      .update({ id: userId }, { confirmed: true });
   }
 }

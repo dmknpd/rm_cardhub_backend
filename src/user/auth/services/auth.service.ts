@@ -4,25 +4,48 @@ import { UserService } from 'src/user/services/user.service';
 import { TokenService } from './token.service';
 import { JwtTokenPair, RefreshTokenData } from '../types/jwt';
 import { GoogleUser } from '../types/GoogleUser';
+import { MailService } from 'src/mail/services/mail.service';
+import { UserEmailTokenService } from './user-email-token.service';
+import { DataSource } from 'typeorm';
 
 @Injectable()
 export class AuthService {
   constructor(
     private userService: UserService,
     private tokenService: TokenService,
+    private userEmailTokenService: UserEmailTokenService,
+    private mailService: MailService,
+    private dataSource: DataSource,
   ) {}
 
   public async register(
     login: string,
     email: string,
     password: string,
-    device?: string,
-    ip?: string,
-  ): Promise<JwtTokenPair> {
-    const user = await this.userService.createUser(login, email, password);
+  ): Promise<void> {
+    const user = await this.userService.createUser(login, email, password); //TODO: add transaction
 
-    const tokens = await this.tokenService.generateTokenPair(user, device, ip);
-    return tokens;
+    const { token } = await this.userEmailTokenService.createConfirmationToken(
+      user.id,
+    );
+
+    await this.mailService.sendVerificationEmail(user, token); //TODO: add event
+  }
+
+  public async confirmEmail(token: string): Promise<void> {
+    const tokenEntity = await this.userEmailTokenService.validateToken(token);
+
+    await this.dataSource.transaction(async (manager) => {
+      await this.userService.markEmailAsConfirmedWithManager(
+        manager,
+        tokenEntity.user.id,
+      );
+
+      await this.userEmailTokenService.deleteUserTokenWithManager(
+        manager,
+        tokenEntity.user.id,
+      );
+    });
   }
 
   public async login(
@@ -42,6 +65,12 @@ export class AuthService {
     if (!user.password) {
       throw new UnauthorizedException(
         'This account uses social login. Use Google to sign in.',
+      );
+    }
+
+    if (!user.confirmed) {
+      throw new UnauthorizedException(
+        'Email not confirmed. Please check your inbox.',
       );
     }
 

@@ -1,15 +1,16 @@
 import { Module } from '@nestjs/common';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { MailService } from './services/mail.service';
-import { UserEmailTokenService } from './services/user-email-token.service';
+import { ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
     MailerModule.forRootAsync({
-      useFactory: () => ({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
         transport: {
-          host: 'mailhog',
-          port: 1025,
+          host: configService.getOrThrow<string>('MAILER_HOST'),
+          port: configService.getOrThrow<number>('MAILER_PORT'),
           ignoreTLS: true,
           secure: false,
           pool: true,
@@ -20,7 +21,7 @@ import { UserEmailTokenService } from './services/user-email-token.service';
       }),
     }),
   ],
-  providers: [MailService, UserEmailTokenService],
+  providers: [MailService],
   exports: [MailService],
 })
 export class MailModule {}

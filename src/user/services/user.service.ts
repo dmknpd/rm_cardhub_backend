@@ -11,7 +11,7 @@ import { TransactionService } from 'src/transaction/services/transaction.service
 import { PaymentService } from 'src/transaction/services/payment.service';
 import { nanoid } from 'nanoid';
 import { ValidationException } from 'src/common/exceptions/validation.exception';
-import { In } from 'typeorm';
+import { EntityManager, In } from 'typeorm';
 
 @Injectable()
 export class UserService extends AbstractService<User, UserRepository> {
@@ -137,6 +137,13 @@ export class UserService extends AbstractService<User, UserRepository> {
 
     const hashedPassword = await this.hashPassword(password);
     return this.update(userId, { password: hashedPassword });
+  }
+
+  public async markEmailAsConfirmedWithManager(
+    manager: EntityManager,
+    userId: number,
+  ): Promise<void> {
+    await this.repository.markEmailAsConfirmedWithManager(manager, userId);
   }
 
   public async getByEmail(email: string): Promise<User | null> {
