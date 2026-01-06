@@ -138,7 +138,7 @@ export class ChatRoomService {
 
     const messageResponse = this.convertToMessageResponse(message);
 
-    const { shouldNotify, targetUserId } = this.shouldSendChatNotification(
+    const targetUserIds = this.shouldSendChatNotifications(
       chat,
       userId,
       chatId,
@@ -146,8 +146,7 @@ export class ChatRoomService {
 
     return {
       message: messageResponse,
-      shouldNotify,
-      targetUserId,
+      targetUserIds,
     };
   }
 
@@ -173,6 +172,16 @@ export class ChatRoomService {
     await this.messageService.deleteUserMessage(messageId, userId);
   }
 
+  public async processDeleteChat(chatId: number, userId: number) {
+    const chat = await this.chatService.getChatWithUsersById(chatId, userId);
+
+    await this.chatService.deleteUserChat(chatId, userId);
+
+    return {
+      userIds: chat.users.map((u) => u.id),
+    };
+  }
+
   public async processReadMessages(
     chatId: number,
     userId: number,
@@ -196,30 +205,25 @@ export class ChatRoomService {
     });
   }
 
-  shouldSendChatNotification(chat: Chat, senderId: number, chatId: number) {
-    const targetUser = chat.users.find((u) => u.id !== senderId);
+  shouldSendChatNotifications(chat: Chat, senderId: number, chatId: number) {
+    const targets: number[] = [];
 
-    if (!targetUser) {
-      return { shouldNotify: false };
+    for (const user of chat.users) {
+      if (user.id === senderId) continue;
+
+      const userSessions = this.userSessionService.getUserSessions(user.id);
+
+      if (!userSessions) continue;
+
+      const isViewingChat = Array.from(userSessions.values()).some(
+        (session) => session.currentChatId === chatId,
+      );
+
+      if (!isViewingChat) {
+        targets.push(user.id);
+      }
     }
 
-    const userSessions = this.userSessionService.getUserSessions(targetUser.id);
-
-    if (!userSessions) {
-      return { shouldNotify: false };
-    }
-
-    const hasOtherActiveSockets = Array.from(userSessions.values()).some(
-      (session) => session.currentChatId !== chatId,
-    );
-
-    if (!hasOtherActiveSockets) {
-      return { shouldNotify: false };
-    }
-
-    return {
-      shouldNotify: true,
-      targetUserId: targetUser.id,
-    };
+    return targets;
   }
 }

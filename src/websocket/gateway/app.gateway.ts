@@ -172,12 +172,12 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { chatId, content } = data;
 
     try {
-      const { message, shouldNotify, targetUserId } =
+      const { message, targetUserIds } =
         await this.chatRoomService.processSendMessages(chatId, userId, content);
 
       this.server.to(`chat_${chatId}`).emit('newMessage', { chatId, message });
 
-      if (shouldNotify && targetUserId) {
+      for (const targetUserId of targetUserIds) {
         this.gatewayEmitter.emitNewMessage(targetUserId, chatId, message.id);
       }
       this.logger.log(`User ${userId} sent message to chat ${chatId}`);
@@ -236,6 +236,38 @@ export class AppGateway implements OnGatewayConnection, OnGatewayDisconnect {
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Failed to delete message';
+      throw new WsException(message);
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('deleteChat')
+  public async handleDeleteChat(
+    @MessageBody() data: ChatDto,
+    @WsCurrentUser('userId') userId: number,
+  ) {
+    const { chatId } = data;
+
+    try {
+      const { userIds } = await this.chatRoomService.processDeleteChat(
+        chatId,
+        userId,
+      );
+
+      for (const targetUserId of userIds) {
+        const socketIds =
+          this.userSessionService.getSocketIdsForUser(targetUserId);
+        if (socketIds.length > 0) {
+          this.server.to(socketIds).emit('chatDeleted', { chatId });
+        }
+      }
+
+      this.server.to(`chat_${chatId}`).emit('chatDeleted', {
+        chatId,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Failed to delete chat';
       throw new WsException(message);
     }
   }
