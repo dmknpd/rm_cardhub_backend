@@ -15,7 +15,7 @@ export class UserEmailTokenService extends AbstractService<
     super(userEmailTokenRepository, 'User Email Token');
   }
 
-  public async createConfirmationToken(userId: number) {
+  public async createVerificationToken(userId: number) {
     await this.deleteUserToken(userId);
 
     const token = nanoid(32);

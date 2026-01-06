@@ -25,7 +25,7 @@ export class AuthService {
   ): Promise<void> {
     const user = await this.userService.createUser(login, email, password); //TODO: add transaction
 
-    const { token } = await this.userEmailTokenService.createConfirmationToken(
+    const { token } = await this.userEmailTokenService.createVerificationToken(
       user.id,
     );
 
