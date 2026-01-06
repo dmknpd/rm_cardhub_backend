@@ -31,6 +31,25 @@ export class ChatRepository extends AbstractRepository<Chat> {
     return chat;
   }
 
+  public async findChatByUsers(userIds: number[]): Promise<Chat | null> {
+    const count = userIds.length;
+
+    return this.repository
+      .createQueryBuilder('chat')
+      .leftJoinAndSelect('chat.users', 'user')
+      .groupBy('chat.id')
+      .having('COUNT(user.id) = :count', { count })
+      .andHaving(
+        'SUM(CASE WHEN user.id IN (:...ids) THEN 1 ELSE 0 END) = :count',
+        {
+          ids: userIds,
+          count,
+        },
+      )
+      .select('chat')
+      .getOne();
+  }
+
   public async findUsersChatsPaginated(
     userId: number,
     skip: number,
