@@ -37,7 +37,7 @@ export class ChatController {
     @CurrentUser('userId') userId: number,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<ChatResponseDto>> {
-    const newChat = await this.chatService.createChat(userId, dto.targetUserId);
+    const newChat = await this.chatService.createChat(userId, dto.userIds);
 
     return {
       message: 'Chat created successfully',
