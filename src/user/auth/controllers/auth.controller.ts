@@ -120,6 +120,21 @@ export class AuthController {
     return { message: 'User logged out successfully' };
   }
 
+  @Post('logout-all')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  public async logoutAll(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SuccessResponse> {
+    const refreshToken = req.cookies['refreshToken'] as string;
+
+    await this.authService.logoutAll(refreshToken);
+
+    res.clearCookie('refreshToken');
+    return { message: 'User logged out from all devices successfully' };
+  }
+
   // --- Google ---
   @Get('google/login')
   @UseGuards(GoogleAuthGuard)
