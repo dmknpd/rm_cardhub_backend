@@ -52,6 +52,9 @@ export class User {
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   last_visit_date: Date;
 
+  @Column({ default: false })
+  confirmed: boolean;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at: Date;
 
