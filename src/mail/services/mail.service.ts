@@ -11,8 +11,8 @@ export class MailService {
   ) {}
 
   public async sendVerificationEmail(user: User, token: string) {
-    const serverUrl = this.configService.getOrThrow<string>('SERVER_URL');
-    const url = `${serverUrl}/auth/confirm?token=${token}`;
+    const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+    const url = `${frontendUrl}/confirm?token=${token}`;
 
     const subject = 'Confirm Registration';
     const content = `Please confirm your email address by clicking <a href="${url}">this link</a>.`;
