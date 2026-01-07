@@ -23,7 +23,7 @@ export class AuthService {
     email: string,
     password: string,
   ): Promise<void> {
-    const user = await this.userService.createUser(login, email, password); //TODO: add transaction
+    const user = await this.userService.createUser(login, email, password);
 
     const { token } = await this.userEmailTokenService.createVerificationToken(
       user.id,

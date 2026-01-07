@@ -35,13 +35,18 @@ export class AuthController {
   public async register(@Body() dto: RegisterDto): Promise<SuccessResponse> {
     await this.authService.register(dto.login, dto.email, dto.password);
 
-    return { message: 'User registered successfully' };
+    return {
+      message:
+        'Registration successful! Please check your email to confirm your account',
+    };
   }
 
   @Get('confirm')
   async confirmEmail(@Query('token') token: string) {
     await this.authService.confirmEmail(token);
-    return { message: 'Email successfully confirmed' };
+    return {
+      message: 'Email successfully confirmed! Please login to continue',
+    };
   }
 
   @Post('login')
