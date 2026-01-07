@@ -64,6 +64,7 @@ export class UserService extends AbstractService<User, UserRepository> {
       login: uniqueLogin,
       email,
       googleId,
+      confirmed: true,
     });
 
     return user;
