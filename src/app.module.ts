@@ -12,6 +12,8 @@ import { TransactionModule } from './transaction/transaction.module';
 import { ChatModule } from './chat/chat.module';
 import { WebsocketModule } from './websocket/websocket.module';
 import { NotificationModule } from './websocket/notification/notification.module';
+import { AiModule } from './ai/ai.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -28,6 +30,8 @@ import { NotificationModule } from './websocket/notification/notification.module
     ChatModule,
     NotificationModule,
     WebsocketModule,
+    MailModule,
+    AiModule,
   ],
 })
 export class AppModule {}

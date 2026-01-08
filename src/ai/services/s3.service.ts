@@ -11,11 +11,10 @@ import { S3LinkData } from '../types/S3LinkData';
 
 @Injectable()
 export class S3Service {
-  constructor(
-    private s3Client: S3Client,
-    private configService: ConfigService,
-    private bucketName: string,
-  ) {
+  private s3Client: S3Client;
+  private bucketName: string;
+
+  constructor(private configService: ConfigService) {
     this.s3Client = new S3Client({
       region: this.configService.getOrThrow<string>('AWS_REGION'),
       credentials: {

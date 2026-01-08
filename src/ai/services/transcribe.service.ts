@@ -10,8 +10,9 @@ import { TranscribeJob } from '../types/TranscribeJob';
 
 @Injectable()
 export class TranscribeService {
+  private transcribeClient: TranscribeClient;
+
   constructor(
-    private transcribeClient: TranscribeClient,
     private s3Service: S3Service,
     private configService: ConfigService,
   ) {
