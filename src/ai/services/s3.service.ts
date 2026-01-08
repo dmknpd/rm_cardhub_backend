@@ -7,6 +7,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ConfigService } from '@nestjs/config';
+import { S3LinkData } from '../types/S3LinkData';
 
 @Injectable()
 export class S3Service {
@@ -28,7 +29,7 @@ export class S3Service {
     this.bucketName = this.configService.getOrThrow<string>('AWS_BUCKET_NAME');
   }
 
-  public async getUploadPresignedVoiceUrl() {
+  public async getUploadPresignedSpeechUrl(): Promise<S3LinkData> {
     const key = `speech/${Date.now()}-${Math.random()}`;
 
     const command = new PutObjectCommand({
