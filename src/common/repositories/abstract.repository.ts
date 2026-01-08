@@ -107,6 +107,13 @@ export abstract class AbstractRepository<T extends ObjectLiteral> {
     return manager.save(auction);
   }
 
+  // --- Count ---
+  public async count(options?: {
+    where?: FindOptionsWhere<T>;
+  }): Promise<number> {
+    return this.repository.count(options);
+  }
+
   // --- Utils ---
   public parseFilters(
     filters: string,

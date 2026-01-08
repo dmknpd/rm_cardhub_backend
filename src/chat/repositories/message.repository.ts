@@ -28,4 +28,39 @@ export class MessageRepository extends AbstractRepository<Message> {
       .take(take)
       .getManyAndCount();
   }
+
+  public async markMessagesAsReadUntil(
+    chatId: number,
+    userId: number,
+    lastSeenMessageId: number,
+  ) {
+    await this.repository
+      .createQueryBuilder()
+      .update(Message)
+      .set({
+        isRead: true,
+      })
+      .where('chat_id = :chatId', { chatId })
+      .andWhere('id <= :lastSeenMessageId', { lastSeenMessageId })
+      .andWhere('sender_id != :userId', { userId })
+      .andWhere('isRead = false')
+      .execute();
+  }
+
+  public async findChatMessagesWithSearch(
+    chatId: number,
+    search: string,
+    skip: number,
+    take: number,
+  ): Promise<[Message[], number]> {
+    return this.repository
+      .createQueryBuilder('message')
+      .innerJoin('message.chat', 'chat', 'chat.id = :chatId', { chatId })
+      .leftJoinAndSelect('message.sender', 'sender')
+      .where('message.content ILIKE :search', { search: `%${search}%` })
+      .orderBy('message.created_at', 'DESC')
+      .skip(skip)
+      .take(take)
+      .getManyAndCount();
+  }
 }

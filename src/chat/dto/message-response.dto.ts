@@ -17,6 +17,9 @@ export class MessageResponseDto {
   content: string;
 
   @Expose()
+  isRead: boolean;
+
+  @Expose()
   @Type(() => SenderDto)
   sender: SenderDto;
 

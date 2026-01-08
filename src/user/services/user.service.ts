@@ -11,6 +11,7 @@ import { TransactionService } from 'src/transaction/services/transaction.service
 import { PaymentService } from 'src/transaction/services/payment.service';
 import { nanoid } from 'nanoid';
 import { ValidationException } from 'src/common/exceptions/validation.exception';
+import { EntityManager, In } from 'typeorm';
 
 @Injectable()
 export class UserService extends AbstractService<User, UserRepository> {
@@ -63,6 +64,7 @@ export class UserService extends AbstractService<User, UserRepository> {
       login: uniqueLogin,
       email,
       googleId,
+      confirmed: true,
     });
 
     return user;
@@ -138,6 +140,13 @@ export class UserService extends AbstractService<User, UserRepository> {
     return this.update(userId, { password: hashedPassword });
   }
 
+  public async markEmailAsConfirmedWithManager(
+    manager: EntityManager,
+    userId: number,
+  ): Promise<void> {
+    await this.repository.markEmailAsConfirmedWithManager(manager, userId);
+  }
+
   public async getByEmail(email: string): Promise<User | null> {
     const user = await this.repository.findOneByEmail(email);
 
@@ -204,6 +213,14 @@ export class UserService extends AbstractService<User, UserRepository> {
     const balance = total_deposit + total_payments + total_refunds - total_bids;
 
     return balance;
+  }
+
+  public async isAllExists(ids: number[]): Promise<boolean> {
+    const count = await this.repository.count({
+      where: { id: In(ids) },
+    });
+
+    return count === ids.length;
   }
 
   // --- Google ---

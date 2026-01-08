@@ -13,14 +13,22 @@ import { ChatService } from '../services/chat.service';
 import { ChatResponseDto } from '../dto/chat-response.dto';
 import { JwtAuthGuard } from 'src/user/auth/guards/jwt-auth.guard';
 import { CurrentUser } from 'src/common/decorators/current-user.decorator';
-import { SuccessResponse } from 'src/common/types/success-response';
+import {
+  PaginatedSuccessResponse,
+  SuccessResponse,
+} from 'src/common/types/success-response';
 import { CreateChatDto } from '../dto/chat.dto';
 import { UserRole } from 'src/database/entities/users/user.entity';
 import { transformToDto } from 'src/common/utils/transform-to-dto.utils';
+import { MessageService } from '../services/message.service';
+import { MessageResponseDto } from '../dto/message-response.dto';
 
 @Controller('chats')
 export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(
+    private readonly chatService: ChatService,
+    private readonly messageService: MessageService,
+  ) {}
 
   @UseGuards(JwtAuthGuard)
   @Post()
@@ -29,7 +37,7 @@ export class ChatController {
     @CurrentUser('userId') userId: number,
     @CurrentUser('role') role: UserRole,
   ): Promise<SuccessResponse<ChatResponseDto>> {
-    const newChat = await this.chatService.createChat(userId, dto.targetUserId);
+    const newChat = await this.chatService.createChat(userId, dto.userIds);
 
     return {
       message: 'Chat created successfully',
@@ -62,6 +70,37 @@ export class ChatController {
 
     return {
       message: `Chat deleted successfully`,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get(':chatId/messages')
+  public async getChatMessagesSearchPaginated(
+    @Param('chatId') chatId: number,
+    @CurrentUser('role') role: UserRole,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 20,
+    @Query('search') search: string,
+  ): Promise<PaginatedSuccessResponse<MessageResponseDto>> {
+    const skip = (page - 1) * limit;
+
+    const [messages, total] =
+      await this.messageService.getChatMessagesWithSearch(
+        chatId,
+        skip,
+        limit,
+        search,
+      );
+
+    return {
+      message: 'Messages fetched successfully',
+      data: transformToDto(MessageResponseDto, messages, role),
+      pagination: {
+        total,
+        page,
+        totalPages: Math.ceil(total / limit),
+        limit,
+      },
     };
   }
 }

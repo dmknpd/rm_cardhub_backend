@@ -6,6 +6,7 @@ import {
   HttpCode,
   Ip,
   Post,
+  Query,
   Req,
   Res,
   UseGuards,
@@ -31,31 +32,21 @@ export class AuthController {
   ) {}
 
   @Post('register')
-  public async register(
-    @Body() dto: RegisterDto,
-    @Res({ passthrough: true }) res: Response,
-    @Headers('user-agent') userAgent?: string,
-    @Ip() ip?: string,
-  ): Promise<SuccessResponse<AccessTokenData>> {
-    const device = this.getDeviceInfo(userAgent);
+  public async register(@Body() dto: RegisterDto): Promise<SuccessResponse> {
+    await this.authService.register(dto.login, dto.email, dto.password);
 
-    const { accessToken, refreshToken, refreshExpiresIn } =
-      await this.authService.register(
-        dto.login,
-        dto.email,
-        dto.password,
-        device,
-        ip,
-      );
+    return {
+      message:
+        'Registration successful! Please check your email to confirm your account',
+    };
+  }
 
-    res.cookie('refreshToken', refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'lax',
-      maxAge: refreshExpiresIn,
-    });
-
-    return { message: 'User registered successfully', data: { accessToken } };
+  @Get('confirm')
+  async confirmEmail(@Query('token') token: string) {
+    await this.authService.confirmEmail(token);
+    return {
+      message: 'Email successfully confirmed! Please login to continue',
+    };
   }
 
   @Post('login')
@@ -118,6 +109,21 @@ export class AuthController {
 
     res.clearCookie('refreshToken');
     return { message: 'User logged out successfully' };
+  }
+
+  @Post('logout-all')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  public async logoutAll(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SuccessResponse> {
+    const refreshToken = req.cookies['refreshToken'] as string;
+
+    await this.authService.logoutAll(refreshToken);
+
+    res.clearCookie('refreshToken');
+    return { message: 'User logged out from all devices successfully' };
   }
 
   // --- Google ---

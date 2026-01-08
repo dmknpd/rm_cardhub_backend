@@ -28,3 +28,11 @@ export class LoadMoreMessagesDto {
   @IsNotEmpty({ message: 'Skip number is required' })
   skip: number;
 }
+
+export class ReadMessagesDto {
+  @IsNotEmpty({ message: 'Chat id is required' })
+  chatId: number;
+
+  @IsNotEmpty({ message: 'Last Seen Message id is required' })
+  lastSeenMessageId: number;
+}

@@ -1,8 +1,8 @@
 import { IsNotEmpty } from 'class-validator';
 
 export class CreateChatDto {
-  @IsNotEmpty({ message: 'Target UserId is required' })
-  targetUserId: number;
+  @IsNotEmpty({ message: 'UserIds is required' })
+  userIds: number[];
 }
 
 export class ChatDto {

@@ -19,32 +19,27 @@ export class ChatService extends AbstractService<Chat, ChatRepository> {
     super(chatRepository, 'Chat');
   }
 
-  public async createChat(userId: number, targetUserId: number): Promise<Chat> {
-    if (userId === targetUserId) {
-      throw new BadRequestException('Cannot create Chat with yourself');
+  public async createChat(creatorId: number, userIds: number[]): Promise<Chat> {
+    const uniqueUserIds = [...new Set([creatorId, ...userIds])];
+
+    if (uniqueUserIds.length < 2) {
+      throw new BadRequestException('Chat must have at least 2 user');
     }
 
-    const isTargetUserExist = await this.userService.isExists({
-      id: targetUserId,
-    });
+    const usersExist = await this.userService.isAllExists(uniqueUserIds);
 
-    if (!isTargetUserExist) {
-      throw new NotFoundException(
-        `User with id ${targetUserId} does not exist`,
-      );
+    if (!usersExist) {
+      throw new NotFoundException('One or more users do not exist');
     }
 
-    const chatExist = await this.repository.findChatBetweenUsers(
-      userId,
-      targetUserId,
-    );
+    const chatExist = await this.repository.findChatByUsers(uniqueUserIds);
 
     if (chatExist) {
       return chatExist;
     }
 
     const chat = await this.create({
-      users: [{ id: userId }, { id: targetUserId }],
+      users: uniqueUserIds.map((id) => ({ id })),
     });
 
     return chat;
