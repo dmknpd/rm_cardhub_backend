@@ -17,6 +17,8 @@ import {
   PaypalWebhookHeaders,
 } from '../paypal/types/paypal.types';
 
+const CP_RATE = 10; // CP per 1 USD
+
 @Injectable()
 export class PaymentService extends AbstractService<
   Payment,
@@ -50,14 +52,14 @@ export class PaymentService extends AbstractService<
       throw new Error(`Stripe error`);
     }
 
-    const amount = total / 100;
+    const amount = total / 100; // amount in USD (Stripe returns cents)
 
     const payment = await this.repository.manager.transaction(
       async (manager: EntityManager) => {
         const transaction =
           await this.transactionService.createDepositTransactionWithManager(
             manager,
-            total,
+            quantity,
             userId,
           );
 
@@ -103,7 +105,8 @@ export class PaymentService extends AbstractService<
   }
 
   // --- PAYPAL ---
-  async createPaypalPayment(amount: number, userId: number) {
+  async createPaypalPayment(quantity: number, userId: number) {
+    const amount = quantity / CP_RATE; // amount in USD
     const order = await this.paypalService.createOrder(amount, userId);
 
     if (!order?.id) {
@@ -123,7 +126,7 @@ export class PaymentService extends AbstractService<
         const transaction =
           await this.transactionService.createDepositTransactionWithManager(
             manager,
-            amount,
+            quantity,
             userId,
           );
 

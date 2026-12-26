@@ -14,6 +14,7 @@ import { WebsocketModule } from './websocket/websocket.module';
 import { NotificationModule } from './websocket/notification/notification.module';
 import { AiModule } from './ai/ai.module';
 import { MailModule } from './mail/mail.module';
+import { HealthController } from './health/health.controller';
 
 @Module({
   imports: [
@@ -33,5 +34,6 @@ import { MailModule } from './mail/mail.module';
     MailModule,
     AiModule,
   ],
+  controllers: [HealthController],
 })
 export class AppModule {}

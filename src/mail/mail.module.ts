@@ -11,9 +11,12 @@ import { ConfigService } from '@nestjs/config';
         transport: {
           host: configService.getOrThrow<string>('MAILER_HOST'),
           port: configService.getOrThrow<number>('MAILER_PORT'),
-          ignoreTLS: true,
           secure: false,
           pool: true,
+          auth: {
+            user: configService.getOrThrow<string>('MAILER_USER'),
+            pass: configService.getOrThrow<string>('MAILER_PASSWORD'),
+          },
         },
         defaults: {
           from: '"No Reply" <noreply@rmcardhub.com>',
